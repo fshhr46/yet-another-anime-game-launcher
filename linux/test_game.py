@@ -75,6 +75,21 @@ class Game(unittest.TestCase):
             args = str(hub) + (" --disable-gpu" if action == "hub" else "")
             self.assertEqual((self.root / "wine.log").read_text().strip(), args)
 
+    def test_display_setup_waits_before_launch_and_handles_busy_prefix(self):
+        events = []
+
+        def wait(env, *, timeout):
+            events.append(("wait", timeout))
+            raise game.subprocess.TimeoutExpired("wineserver", timeout)
+
+        with patch("session.Registry") as registry, patch("game.wait_for_wine", wait), \
+                patch("game.run_process", side_effect=lambda *args: events.append("launch")), \
+                self.assertLogs(level="WARNING"):
+            registry.return_value.read.return_value = None
+            registry.return_value.write.side_effect = lambda *args: events.append("write")
+            game.launch("game", dict(wine="/bin/true", game=str(self.exe), hdr=True))
+        self.assertEqual(events, ["write", ("wait", 15), "launch", "write"])
+
     def test_missing(self):
         with self.assertRaises(ValueError):
             game.launch("game", dict(wine="/bin/echo", game=""))

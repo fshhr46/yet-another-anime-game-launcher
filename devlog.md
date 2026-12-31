@@ -4,6 +4,29 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 12:57 — macOS follow-up and isolated Wine 12.0-rc3 test
+
+The [follow-up on #786](https://github.com/yaagl/yet-another-anime-game-launcher/issues/786#issuecomment-7095962136)
+confirmed D3D11 initialization on macOS with the CN 7.2 client. The author
+of [#805](https://github.com/yaagl/yet-another-anime-game-launcher/issues/805)
+reached login on CN 7.3.0 using Wine 12.0-rc3 ARM64, DXMT and a new prefix.
+Neither report establishes that the Windows protection driver loaded.
+
+Verified WineHQ's signed Jammy index and package checksums. Extracted the
+12.0-rc3 packages into a private directory and selected WoW64 for a fresh
+prefix. An independent D3D11 test succeeded on an RTX 4090 with DXVK 2.7.1.
+The unmodified Global 7.3.0 executable exited with code 5 at 1920x1080
+windowed settings before displaying login. The existing HoYoPlay profile
+remained open. No platform or game account was used.
+
+The first run wrote 4,1114,0 in the game log but omitted the service errors
+from wine.log. Registry commands can start Wine services with diagnostics
+suppressed. Following the macOS launch order, YAAGL now waits up to 15
+seconds after setting display values for those services to finish. It warns
+and continues if the prefix stays busy. The 12:57:09 retest recorded both
+the missing WDFLDR.SYS and c0000142, and reported the specific driver error.
+This changes diagnostic coverage only. The game still failed to launch.
+
 ### 12:32 — Community reports and full local package verification
 
 The public [Dawn Winery issue #111](https://dawn.wine/dawn-winery/dwproton/issues/111)

@@ -106,7 +106,7 @@ def session(data, env, settings):
             restore(registry, journal)
 
 
-def wait_for_wine(env):
+def wait_for_wine(env, *, timeout=None):
     server = Path(env["WINE"]).with_name("wineserver")
     if server.is_file():
-        subprocess.run([str(server), "-w"], env=env, check=True)
+        subprocess.run([str(server), "-w"], env=env, check=True, timeout=timeout)

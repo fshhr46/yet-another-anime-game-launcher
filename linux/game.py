@@ -194,6 +194,13 @@ def launch(action, settings):
                 raise ValueError("DXVK FPS must be between 1 and 360")
             env["DXVK_FRAME_RATE"] = fps
     with session(DATA, env, settings if play else {}):
+        if play and (settings.get("size") or settings.get("hdr")):
+            # Registry helpers start Wine services with suppressed logging.
+            # Let them exit so new services inherit the game's log instead.
+            try:
+                wait_for_wine(env, timeout=15)
+            except subprocess.TimeoutExpired:
+                logging.warning("Wine services still active. Startup logs may be incomplete.")
         run_process(action, settings, cmd, env, cwd)
 
 

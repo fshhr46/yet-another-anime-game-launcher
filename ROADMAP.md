@@ -86,3 +86,13 @@ the same entries and confirmed their sizes. The login screen remains blocked.
 Under Xvfb, 22 tests passed. Extracted AppImage and DEB entry points returned
 the expected exit codes for matching, corrupted and absent test installations
 without a display. These fixtures do not test HoYoPlay repair or game startup.
+
+## Wine 12.0-rc3 comparison
+
+Real checks used a fresh Linux x86-64 WoW64 prefix and the existing Global
+7.3.0 client. A standalone DXVK device test passed. The game exited before
+login with the same driver errors as Wine 11.23. The bounded wait after
+display setup restored the missing service diagnostics in the actual log.
+
+The Xvfb suite passed 23 tests including a simulated busy prefix and display
+rollback. Diagnostics ran from both extracted Linux packages.
