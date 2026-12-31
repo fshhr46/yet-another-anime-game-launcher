@@ -1,0 +1,204 @@
+"""YAAGL Linux desktop entry point."""
+import json
+import logging
+import os
+import queue
+import subprocess
+import sys
+import threading
+import tkinter as tk
+import webbrowser
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+import game
+import runtime as rt
+
+CONFIG = rt.DATA / "settings.json"
+
+
+def report(kind, error, trace):
+    logging.error("Failure", exc_info=(kind, error, trace))
+    messagebox.showerror("YAAGL", f"{error}\n{rt.DATA}/launcher.log")
+
+
+class Launcher:
+    def __init__(self, root):
+        self.root = root
+        root.title("YAAGL   /   Linux")
+        root.report_callback_exception = report
+        self.results = queue.Queue()
+        self.busy = False
+        try:
+            saved = json.loads(CONFIG.read_text())
+        except (OSError, ValueError):
+            saved = {}
+        if not isinstance(saved, dict):
+            saved = {}
+        defaults = dict(wine=next(iter(rt.runners()), ""), game="", hub="", gpu="",
+                        icd="", size="", fullscreen=True, dxvk=False,
+                        zh=os.getenv("LANG", "").startswith("zh"))
+        self.values = {k: (tk.BooleanVar if isinstance(v, bool) else tk.StringVar)(
+            value=saved.get(k, v)) for k, v in defaults.items()}
+        self.status = tk.StringVar()
+        self.diagnostics = ""
+        self.gpus = {}
+        self.draw()
+        self.run(self.scan)
+        root.after(100, self.poll)
+
+    def tr(self, en, zh):
+        return zh if self.values["zh"].get() else en
+
+    def save(self):
+        settings = {k: v.get() for k, v in self.values.items()}
+        tmp = CONFIG.with_suffix(".tmp")
+        tmp.write_text(json.dumps(settings, indent=2))
+        tmp.replace(CONFIG)
+        return settings
+
+    def run(self, fn, *args):
+        if self.busy:
+            self.root.bell()
+            return
+        self.busy = True
+        self.status.set(self.tr("Running…", "运行中…"))
+
+        def worker():
+            try:
+                self.results.put((fn(*args), None))
+            except Exception:
+                self.results.put((None, sys.exc_info()))
+        threading.Thread(target=worker, daemon=True).start()
+
+    @staticmethod
+    def scan():
+        return rt.inventory(), game.discover()
+
+    def poll(self):
+        self.root.after(100, self.poll)
+        if self.results.empty():
+            return
+        result, error = self.results.get()
+        self.busy = False
+        if error:
+            self.status.set(self.tr("Failed · see logs", "失败 · 请查看日志"))
+            return report(*error)
+        if result:
+            (self.gpus, self.diagnostics), found = result
+            logging.info("%s", self.diagnostics)
+            for key, target in (("game", game.GAME), ("hub", game.HUB)):
+                self.fields[key]["values"] = found[target]
+                if not self.values[key].get() and found[target]:
+                    self.values[key].set(found[target][0])
+            self.update_version()
+            self.fields["gpu"]["values"] = ["", *self.gpus]
+            self.fields["wine"]["values"] = rt.runners()
+            self.status.set(self.tr("Scan complete", "扫描完成") if self.gpus else
+                            self.tr("NVIDIA Vulkan unavailable · see diagnostics",
+                                    "未检测到 NVIDIA Vulkan 设备 · 请查看诊断"))
+            self.save()
+        else:
+            self.run(self.scan)
+
+    def choose(self, key):
+        path = filedialog.askopenfilename()
+        if path:
+            self.values[key].set(path)
+            self.update_version()
+            self.save()
+
+    def start(self, action):
+        if self.busy:
+            return
+        settings = self.save()
+        if action == "setup":
+            settings["setup"] = filedialog.askopenfilename(filetypes=[("Windows", "*.exe")])
+            if not settings["setup"]:
+                return
+        if action == "game":
+            if settings["gpu"] and settings["gpu"] not in self.gpus:
+                raise ValueError(self.tr("Reselect GPU", "请重新选择显卡"))
+            if not messagebox.askokcancel("YAAGL", self.tr(
+                    "Wine compatibility and account safety are unverified. Continue?",
+                    "Wine 兼容性及账号安全尚未验证。继续启动？")):
+                return
+        self.run(game.launch, action, settings)
+
+    def draw(self):
+        tr = self.tr
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        panel = ttk.Frame(self.root, padding=22)
+        panel.pack(fill="both", expand=True)
+        panel.columnconfigure(1, weight=1)
+        ttk.Label(panel, text="YAAGL   /   " + tr("Genshin Impact · Global", "原神 · 国际服"),
+                  font=("Sans", 17, "bold")).grid(row=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(panel, text="中文", variable=self.values["zh"],
+                        command=self.translate).grid(row=0, column=2)
+        self.version = tk.StringVar()
+        ttk.Label(panel, textvariable=self.version).grid(row=1, columnspan=3, sticky="w", pady=10)
+        self.fields = {}
+        labels = {"game": tr("Game", "游戏"), "hub": "HoYoPlay", "wine": "Wine",
+                  "icd": "Vulkan ICD", "gpu": "DXVK GPU UUID", "size": tr("Resolution", "分辨率")}
+        for row, (key, label) in enumerate(labels.items(), 2):
+            ttk.Label(panel, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
+            box = ttk.Combobox(panel, textvariable=self.values[key], width=54)
+            box.grid(row=row, column=1, sticky="ew", pady=4)
+            self.fields[key] = box
+            if key not in ("gpu", "size"):
+                ttk.Button(panel, text=tr("Browse", "浏览"), command=lambda k=key:
+                           self.choose(k)).grid(row=row, column=2, padx=(10, 0))
+        self.fields["size"]["values"] = ["", "1920x1080", "2560x1440", "3840x2160"]
+        for i, (key, label) in enumerate([("dxvk", "DXVK"), ("fullscreen", tr("Fullscreen", "全屏"))]):
+            ttk.Checkbutton(panel, text=label, variable=self.values[key]).grid(row=8, column=i, sticky="w")
+        script = Path(__file__).with_name("install-ge.sh")
+        groups = [
+            [(tr("Official site", "官网下载"), lambda: webbrowser.open("https://hoyoplay.hoyoverse.com/")),
+             (tr("Run installer", "运行安装包"), lambda: self.start("setup")),
+             (tr("Install Wine-GE", "安装 Wine-GE"), lambda: self.run(subprocess.check_call, ["sh", str(script)])),
+             (tr("Install DXVK", "安装 DXVK"), lambda: self.start("dxvk"))],
+            [(tr("Scan", "扫描"), lambda: self.run(self.scan)),
+             (tr("Diagnostics", "诊断"), lambda: messagebox.showinfo("YAAGL", self.diagnostics)),
+             (tr("Logs", "日志"), lambda: subprocess.Popen(["xdg-open", str(rt.DATA)])),
+             (tr("Install / Update", "安装 / 更新"), lambda: self.start("hub")),
+             (tr("Play", "启动"), lambda: self.start("game"))]]
+        for row, actions in enumerate(groups, 9):
+            bar = ttk.Frame(panel)
+            bar.grid(row=row, columnspan=3, sticky="ew", pady=7)
+            for title, fn in actions:
+                ttk.Button(bar, text=title, command=fn).pack(side="left", expand=True, fill="x")
+        ttk.Label(panel, textvariable=self.status).grid(row=11, columnspan=3, sticky="w")
+        self.update_version()
+        self.fields["game"].bind("<<ComboboxSelected>>", self.update_version)
+
+    def update_version(self, event=None):
+        path = self.values["game"].get()
+        self.version.set(self.tr("Choose America in-game", "请在游戏内选择 America") +
+                         "   ·   " + (game.version(path) if path else "?"))
+
+    def translate(self):
+        self.save()
+        self.draw()
+        if not self.busy:
+            self.run(self.scan)
+
+
+def main():
+    os.umask(0o077)
+    rt.DATA.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                        handlers=[RotatingFileHandler(rt.DATA / "launcher.log",
+                                                      maxBytes=1000000, backupCount=2)])
+    if "--diagnose" in sys.argv:
+        print(rt.inventory()[1])
+        return
+    root = tk.Tk()
+    app = Launcher(root)
+    root.protocol("WM_DELETE_WINDOW", lambda: (app.save(), root.destroy()))
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

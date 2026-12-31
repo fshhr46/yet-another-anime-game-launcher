@@ -15,3 +15,8 @@ The 32-bit loader is missing. Dual GPU selection is fixture-tested only.
 
 Game discovery, version parsing, official process arguments and display
 options pass offline tests with temporary files. No account or game used.
+
+The bilingual Tk window and language change passed under Xvfb (8 tests
+total). Local logs capture launcher exceptions and child exit failures.
+Controller detection relies on Linux input permissions and Wine passthrough.
+Physical controller input and a real desktop session remain untested.
