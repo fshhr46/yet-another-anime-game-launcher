@@ -87,7 +87,10 @@ class Launcher:
 
     @staticmethod
     def scan(icd):
-        return rt.inventory(icd), game.discover()
+        devices, details = rt.inventory(icd)
+        if game.protection_driver_failed(rt.DATA / "wine.log"):
+            details += "\nLast run: HoYoKProtect.sys failed to load (missing WDFLDR.SYS)."
+        return (devices, details), game.discover()
 
     def poll(self):
         self.root.after(100, self.poll)
@@ -96,7 +99,10 @@ class Launcher:
         result, error = self.results.get()
         self.busy = False
         if error:
-            self.status.set(self.tr("Failed · see logs", "失败 · 请查看日志"))
+            if isinstance(error[1], game.ProtectionDriverError):
+                self.status.set(self.tr("Game protection driver unavailable", "游戏保护驱动不可用"))
+            else:
+                self.status.set(self.tr("Failed · see logs", "失败 · 请查看日志"))
             return report(*error)
         if result:
             (self.gpus, self.diagnostics), found = result

@@ -34,3 +34,15 @@ DEB diagnostics passed with the override. Fonts remain external dependencies.
 
 Next, verify the matching NVIDIA userspace graphics libraries and Vulkan ICD
 in isolation, then test DXVK and the official installer before attempting login.
+
+## Global 7.3.0 launch attempt
+
+An isolated NVIDIA userspace library matching driver 580.173.02 exposed
+both RTX 4090s to Vulkan 1.4.312. Wine 11 WoW64 with DXVK 2.7.1 successfully
+created a D3D11 device in a standalone test. DXVK skipped the other device
+using the configured UUID filter.
+
+YAAGL started the existing unmodified Global executable, which exited with
+code 5 before showing the game. Wine reported a missing WDFLDR.SYS dependency
+for HoYoKProtect.sys. Game startup is blocked on protection driver support.
+No login or gameplay was attempted. Do not replace or disable protection.

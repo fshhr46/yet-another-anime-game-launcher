@@ -4,8 +4,10 @@
 
 This fork adds a standalone English and Chinese launcher for Genshin Impact
 Global on the `linux-support` branch. Choose America in the game.
-The desktop UI and Wine process launch have been tested. Official installation,
-updates, NVIDIA rendering and gameplay still need end-to-end verification.
+The desktop UI and a standalone NVIDIA D3D11 device test passed. In the
+Global 7.3.0 test, the game exited before its first screen because Wine 11
+could not load the official protection driver. Installation and updates via
+HoYoPlay remain unverified.
 
 From the repository root, use a desktop terminal with Python 3.10+ and Tk.
 

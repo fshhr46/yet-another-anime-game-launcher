@@ -40,3 +40,20 @@ class Game(unittest.TestCase):
     def test_missing(self):
         with self.assertRaises(ValueError):
             game.launch("game", dict(wine="/bin/echo", game=""))
+
+    def test_protection_driver_failure(self):
+        def fail(cmd, **kwargs):
+            kwargs["stdout"].write(
+                b"Library WDFLDR.SYS (which is needed by HoYoKProtect.sys) not found\n")
+            raise game.subprocess.CalledProcessError(5, cmd)
+
+        with patch("game.subprocess.run", side_effect=fail):
+            for zh in (True, False):
+                with self.assertRaisesRegex(game.ProtectionDriverError, "WDFLDR.SYS"):
+                    game.launch("game", dict(wine="/bin/true", game=str(self.exe), zh=zh))
+
+    def test_no_false_alarm(self):
+        log = self.root / "wine.log"
+        self.assertFalse(game.protection_driver_failed(log))
+        log.write_text("WDFLDR.SYS not found\nHoYoKProtect.sys")
+        self.assertFalse(game.protection_driver_failed(log))

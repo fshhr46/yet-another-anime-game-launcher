@@ -79,3 +79,10 @@ before updating pins or supplying trusted APPIMAGETOOL and APPIMAGE_RUNTIME
 paths. The DEB registers a desktop entry. The thin AppImage uses host
 Python/Tk and external Wine. Without FUSE use
 `linux/out/YAAGL-x86_64.AppImage --appimage-extract-and-run`.
+
+### Known launch limitation
+
+In a Global 7.3.0 test on Wine 11, the game exited before its first screen.
+If diagnostics reports that HoYoKProtect.sys cannot load WDFLDR.SYS, stop
+there. A working Vulkan or DXVK setup does not resolve this driver failure.
+Use a platform supported by the publisher. YAAGL does not implement a bypass.

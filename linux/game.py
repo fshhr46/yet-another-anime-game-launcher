@@ -35,6 +35,20 @@ def version(path):
         return "?"
 
 
+class ProtectionDriverError(RuntimeError):
+    """Wine reported a missing dependency of the official protection driver."""
+
+
+def protection_driver_failed(path):
+    try:
+        with path.open("rb") as stream:
+            stream.seek(max(0, os.fstat(stream.fileno()).st_size - 262144))
+            return any(b"wdfldr.sys" in line and b"hoyokprotect.sys" in line
+                       and b"not found" in line for line in stream.read().lower().splitlines())
+    except OSError:
+        return False
+
+
 def launch(action, settings):
     wine = settings["wine"]
     play = action == "game"
@@ -67,9 +81,20 @@ def launch(action, settings):
                 cmd.extend(["-screen-width", w, "-screen-height", h])
             cmd.extend(["-screen-fullscreen", str(int(settings.get("fullscreen", True)))])
     logging.info("Starting %s", action)
-    with (DATA / "wine.log").open("wb") as log:
-        subprocess.run(cmd, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
-                       check=True)
+    log_path = DATA / "wine.log"
+    try:
+        with log_path.open("wb") as log:
+            subprocess.run(cmd, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
+                           check=True)
+    except subprocess.CalledProcessError as exc:
+        if play and protection_driver_failed(log_path):
+            message = ("Wine 缺少 WDFLDR.SYS，无法加载官方保护驱动 HoYoKProtect.sys。"
+                       "游戏未启动。请使用游戏官方支持的运行环境。"
+                       if settings.get("zh") else
+                       "Wine could not load HoYoKProtect.sys because WDFLDR.SYS is missing. "
+                       "The game did not start. Use a supported platform.")
+            raise ProtectionDriverError(message) from exc
+        raise
     if action == "dxvk":
         (PREFIX / ".yaagl-dxvk").touch()
     logging.info("Exited %s", action)
