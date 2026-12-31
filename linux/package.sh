@@ -21,7 +21,7 @@ Version: 0.1.0
 Architecture: amd64
 Maintainer: YAAGL Linux contributors <fshhr46@users.noreply.github.com>
 Depends: python3 (>= 3.10), python3-tk, curl, ca-certificates, xz-utils, xdg-utils
-Recommends: vulkan-tools, wine, winetricks
+Recommends: vulkan-tools, wine, winetricks, fonts-wqy-zenhei
 Description: Linux desktop launcher for Genshin Impact Global via Wine
 EOF
 dpkg-deb --root-owner-group --build "$app" out/yaagl-linux_0.1.0_amd64.deb

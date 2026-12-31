@@ -18,9 +18,11 @@ class GUI(unittest.TestCase):
                 yaagl.Launcher, "scan", return_value=(({}, "test"), {
                     yaagl.game.GAME: [], yaagl.game.HUB: []})):
             app = yaagl.Launcher(root)
+            app.values["zh"].set(False)
             for zh in (True, False):
-                app.values["zh"].set(zh)
-                app.translate()
+                app.language.invoke()
+                self.assertEqual(app.values["zh"].get(), zh)
+                self.assertIn("English" if zh else "Chinese", app.language["text"])
                 deadline = time.monotonic() + 3
                 while app.busy and time.monotonic() < deadline:
                     root.update()

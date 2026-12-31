@@ -141,8 +141,9 @@ class Launcher:
         panel.columnconfigure(1, weight=1)
         ttk.Label(panel, text="YAAGL   /   " + tr("Genshin Impact · Global", "原神 · 国际服"),
                   font=("Sans", 17, "bold")).grid(row=0, columnspan=2, sticky="w")
-        ttk.Checkbutton(panel, text="中文", variable=self.values["zh"],
-                        command=self.translate).grid(row=0, column=2)
+        self.language = ttk.Button(panel, text=tr("Language: 中文 (Chinese)", "语言: English"),
+                                   command=self.translate)
+        self.language.grid(row=0, column=2, sticky="e")
         self.version = tk.StringVar()
         ttk.Label(panel, textvariable=self.version).grid(row=1, columnspan=3, sticky="w", pady=10)
         self.fields = {}
@@ -185,6 +186,7 @@ class Launcher:
                          "   ·   " + (game.version(path) if path else "?"))
 
     def translate(self):
+        self.values["zh"].set(not self.values["zh"].get())
         self.save()
         self.draw()
         if not self.busy:
