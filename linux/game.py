@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import stat
 import subprocess
 import threading
 import time
@@ -197,11 +198,39 @@ def driver_error(data):
     return failure
 
 
-def driver_message(error, zh):
+def fresh_driver_code(exe, since_ns):
+    """Read only a new, complete numeric error from the client's small status file."""
+    if not exe or not Path(exe).is_absolute() or Path(exe).name.casefold() != GAME.casefold():
+        return None
+    path = Path(exe).with_name("driverError.log")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or not since_ns <= info.st_mtime_ns <= time.time_ns():
+                return None
+            if not 0 < info.st_size <= 4096:
+                return None
+            data = os.read(fd, 4097)
+        finally:
+            os.close(fd)
+    except (OSError, ValueError):
+        return None
+    match = re.search(rb"(?:^|\n)initDriver Failed: Error (\[\d{1,10},\d{1,10},\d{1,10}\])\.\s*\Z", data)
+    return match[1].decode("ascii") if match else None
+
+
+def driver_message(error, zh, code=None):
     if error == "WDFLDR.SYS":
-        return ("Wine 缺少 WDFLDR.SYS，无法加载 HoYoKProtect.sys。" if zh else
-                "Wine could not find WDFLDR.SYS for HoYoKProtect.sys.")
-    return f"Wine 无法加载 {error}。" if zh else f"Wine could not load {error}."
+        message = ("Wine 缺少 WDFLDR.SYS，无法加载 HoYoKProtect.sys。" if zh else
+                   "Wine could not find WDFLDR.SYS for HoYoKProtect.sys.")
+    elif error:
+        message = f"Wine 无法加载 {error}。" if zh else f"Wine could not load {error}."
+    else:
+        message = "游戏保护驱动初始化失败。" if zh else "Game driver initialization failed."
+    if code:
+        message += (" 游戏错误 " if zh else " Game error ") + code
+    return message
 
 
 def protection_driver_failed(path):
@@ -319,6 +348,7 @@ def run_process(action, settings, cmd, env, cwd):
     play = action == "game"
     logging.info("Starting %s", action)
     log_path = DATA / "wine.log"
+    started = time.time_ns()
     try:
         if log_path.exists():
             log_path.replace(DATA / "wine.previous.log")
@@ -328,8 +358,11 @@ def run_process(action, settings, cmd, env, cwd):
             wait_for_wine(env)
         result.check_returncode()
     except subprocess.CalledProcessError as exc:
-        if play and (error := protection_driver_failed(log_path)):
-            raise ProtectionDriverError(driver_message(error, settings.get("zh"))) from exc
+        if play:
+            error = protection_driver_failed(log_path)
+            code = fresh_driver_code(settings.get("game"), started)
+            if error or code:
+                raise ProtectionDriverError(driver_message(error, settings.get("zh"), code)) from exc
         raise
     if action == "dxvk":
         (PREFIX / ".yaagl-dxvk").touch()

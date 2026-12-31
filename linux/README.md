@@ -187,3 +187,12 @@ The UI shows the last driver error from the profile's wine.log inline.
 New failures can also trigger a brief notice after the game exits while
 HoYoPlay stays open. The UI only names WDFLDR.SYS when Wine explicitly
 reports the missing dependency. No game logs are deleted.
+
+Following a new Wine driver failure, the UI checks the selected game's
+`driverError.log` for a fresh numeric code for up to three seconds. The
+file may be written after Wine logs the error. Direct launch checks it on
+failure even if the Wine log is silent. The reader ignores pre-existing
+timestamps, symlinks, non-regular files and files larger than 4 KiB. A code
+is diagnostic information. It cannot establish a network timeout. Avoid
+starting two profiles against the same game directory at once, since the
+game writes a single shared status file.

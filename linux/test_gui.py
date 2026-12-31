@@ -134,6 +134,29 @@ class GUI(unittest.TestCase):
             self.assertIn("0xC0000355", app.failure.get())
             self.assertIsNone(app.notice)
 
+    def test_delayed_driver_code_requires_new_wine_failure(self):
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                yaagl.rt, "DATA", Path(tmp)), patch.object(yaagl.Launcher, "refresh"):
+            app = yaagl.Launcher(root)
+            app.values["game"].set(str(Path(tmp) / yaagl.game.GAME))
+            path = Path(tmp) / "driverError.log"
+            path.write_bytes(b"initDriver Failed: Error [4,1114,0].")
+            os.utime(path, ns=(100, 100))
+            app.watch_launch()
+            self.assertIsNone(app.game_code)
+            (Path(tmp) / "wine.log").write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
+            with self.assertLogs(level="WARNING"):
+                app.watch_launch()
+            self.assertIsNone(app.game_code)
+            path.write_bytes(b"initDriver Failed: Error [4,643,0].")
+            os.utime(path, ns=(app.watch_since, app.watch_since))
+            app.watch_launch()
+            self.assertIn("[4,643,0]", app.failure.get())
+            self.assertIn("0xC0000355", app.failure.get())
+            self.assertNotIn("1114", app.failure.get())
+
     @patch("desktop.active_apps")
     @patch("desktop.show_hub", return_value="hidden")
     def test_existing_hub_and_game(self, focus, active):

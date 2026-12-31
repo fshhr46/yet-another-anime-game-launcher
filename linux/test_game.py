@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -162,6 +163,36 @@ class Game(unittest.TestCase):
         with patch("game.subprocess.run", side_effect=fail):
             with self.assertRaisesRegex(game.ProtectionDriverError, "0xC0000355"):
                 game.launch("game", dict(wine="/bin/true", game=str(self.exe)))
+
+    def test_read_only_game_error(self):
+        path = self.exe.with_name("driverError.log")
+        data = b"unrelated data\r\ninitDriver Failed: Error [4,643,0]."
+        path.write_bytes(data)
+        stamp = path.stat().st_mtime_ns
+        self.assertIsNone(game.fresh_driver_code(self.exe, stamp + 1))
+        self.assertEqual(game.fresh_driver_code(self.exe, stamp), "[4,643,0]")
+        self.assertEqual(path.read_bytes(), data)
+        for invalid in (data[:-2], data + b" extra", b"x" * 4096 + data):
+            path.write_bytes(invalid)
+            self.assertIsNone(game.fresh_driver_code(self.exe, 0))
+        path.unlink()
+        os.mkfifo(path)
+        self.assertIsNone(game.fresh_driver_code(self.exe, 0))
+        path.unlink()
+        elsewhere = self.root / "other"
+        elsewhere.write_bytes(data)
+        path.symlink_to(elsewhere)
+        self.assertIsNone(game.fresh_driver_code(self.exe, 0))
+
+    def test_failed_direct_launch_without_wine_status(self):
+        path = self.exe.with_name("driverError.log")
+        path.write_bytes(b"initDriver Failed: Error [4,1114,0].")
+        os.utime(path, ns=(100, 100))
+        with self.assertRaises(game.subprocess.CalledProcessError):
+            game.launch("game", dict(wine="/bin/false", game=str(self.exe)))
+        with patch("game.time.time_ns", side_effect=[99, 101]):
+            with self.assertRaisesRegex(game.ProtectionDriverError, "4,1114,0"):
+                game.launch("game", dict(wine="/bin/false", game=str(self.exe)))
 
     def test_frame_cap_and_wine_wait(self):
         dll = self.root / "drive_c/windows/system32/d3d11.dll"

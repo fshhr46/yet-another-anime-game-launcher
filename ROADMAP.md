@@ -177,3 +177,13 @@ Independent HTTP/3 handshake timeouts do not establish a cause.
 All 42 tests passed under Xvfb. Fixtures cover architecture-specific runner
 libraries, external symlinks, existing files, excluded DLLs and cleanup.
 The extracted DEB and AppImage passed all three verification fixtures.
+
+## Current game error correlation
+
+Real checks used the win64 test prefix with the relocated installation.
+The GUI ignored the earlier game's status and reported the fresh [4,643,0]
+alongside 0xC0000355 during direct startup. The login screen remains blocked.
+
+Under Xvfb all 45 tests passed. Fixtures cover delayed writes, stale files,
+incomplete or oversized records, symlinks, FIFOs and a failed child process
+with no Wine diagnostic. Both rebuilt packages passed the verification fixtures.

@@ -4,6 +4,22 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 15:05 — Correlate the current game error without deleting previous logs
+
+The [AAGL SDK](https://github.com/an-anime-team/anime-launcher-sdk/blob/8c94f9048049aab1a98b84d340fb664c0dc1d750/src/games/genshin/game.rs#L513-L519)
+checks for a recreated driver log following a brief run. YAAGL preserves the
+file. Direct launch checks for a fresh numeric status on failure. The GUI
+starts a short polling window only after Wine reports a new failure in the
+selected profile. This handles the delay between Wine and the game writing
+their logs without treating an old status as a new launch.
+
+The previous 15:03:30 status was ignored on GUI startup. At 15:04:58 a
+direct launch in the fresh win64 profile produced 0xC0000355 and [4,643,0].
+The Chinese GUI and backend both reported the new pair. The client stopped
+before login. The four binary hashes still matched. The official branch
+query continued to report 7.3.0 with no preload. The latest published GE
+build and Wine 12 release candidate checked were already in the test matrix.
+
 ### 15:03 — AAGL issue history and a fresh win64 launch
 
 The authors closed [#711](https://github.com/an-anime-team/an-anime-game-launcher/issues/711)

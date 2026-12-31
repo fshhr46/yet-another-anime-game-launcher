@@ -7,6 +7,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -59,6 +60,9 @@ class Launcher:
             value=saved.get(k, v)) for k, v in defaults.items()}
         self.status = tk.StringVar()
         self.monitor = game.LaunchMonitor(rt.DATA / "wine.log")
+        self.watch_since = time.time_ns()
+        self.code_window = None
+        self.game_code = None
         self.failure = tk.StringVar()
         self.last_error = game.protection_driver_failed(self.monitor.path)
         self.apps = desktop.ActiveApps()
@@ -98,7 +102,22 @@ class Launcher:
 
     def watch_launch(self):
         self.root.after(750, self.watch_launch)
+        since, self.watch_since = self.watch_since, time.time_ns()
         error = self.monitor.poll()
+        if error:
+            self.game_code = None
+            # Another profile may use the same installation. Only correlate
+            # fresh client errors with this profile's new Wine failure.
+            self.code_window = (self.values["game"].get(), since, time.monotonic() + 3)
+        if self.code_window:
+            exe, start, deadline = self.code_window
+            if time.monotonic() > deadline or exe != self.values["game"].get():
+                self.code_window = None
+            elif code := game.fresh_driver_code(exe, start):
+                self.game_code = code
+                self.code_window = None
+                if not error:
+                    self.update_failure()
         if not error:
             return
         logging.warning("Game launch failure: %s", error)
@@ -169,7 +188,7 @@ class Launcher:
         if not self.last_error:
             self.failure.set("")
             return
-        message = game.driver_message(self.last_error, self.values["zh"].get())
+        message = game.driver_message(self.last_error, self.values["zh"].get(), self.game_code)
         self.failure.set(self.tr("Last launch error · ", "最近启动错误 · ") + message)
 
     def refresh(self):
@@ -333,6 +352,8 @@ class Launcher:
                 return
         if action in ("game", "hub"):
             self.last_error = None
+            self.game_code = self.code_window = None
+            self.watch_since = time.time_ns()
             self.update_failure()
         self.pending_notice = False
         self.run(game.launch, action, settings)
