@@ -54,3 +54,12 @@ values during a simulated interruption and confirmed their restoration.
 The official HoYoPlay installer window opened through the backend and was
 closed without accepting terms or changing the game. The protection driver
 failure remains unresolved. No HDR display output or gameplay was verified.
+
+
+## Official launcher retest
+
+HoYoPlay 1.20.1.392 opened with software browser rendering in an isolated
+Wine 11.23 profile. It retained the relocated 7.3.0 Global installation.
+The official Start Game action reproduced the missing driver dependency.
+The game did not reach its login screen. See [devlog.md](devlog.md) for
+the dated evidence. The 17-test suite passed under Xvfb.

@@ -4,6 +4,20 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 04:28 — Retest through the committed HoYoPlay entry point
+
+Reopened the official client using `--hoyoplay` in the isolated profile.
+The browser UI stayed visible without HYPHelper exceptions and retained the
+selected Global installation. The three Wine registry values read back as
+1920, 1080 and fullscreen 0 before launch. The DXVK log confirmed that the
+UUID filter excluded the other GPU.
+
+Clicking **Start Game** created a GenshinImpact process. It exited at 04:28:24
+with the same missing driver dependency described below. HoYoPlay returned
+to the foreground. The checksums of the game executable, both adjacent DLLs
+and the protection driver still matched the installation manifest. The actual
+game window and pre-credential login screen remain unverified.
+
 ### Official launch reached the game process, then stopped
 
 HoYoPlay recognized the existing Global 7.3.0 installation and displayed
