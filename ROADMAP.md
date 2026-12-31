@@ -8,3 +8,7 @@
 Acceptance requires observing the official installer, update, integrity check,
 resume, login, America selection, gameplay and DualSense input on hardware.
 A successful process start alone cannot establish these results.
+
+Runtime checks on furnance found two RTX 4090s via NVML, but only llvmpipe
+via Vulkan. Wine-GE 8-26 ran cmd /c ver in a disposable Xvfb prefix.
+The 32-bit loader is missing. Dual GPU selection is fixture-tested only.
