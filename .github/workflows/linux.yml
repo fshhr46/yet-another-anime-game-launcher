@@ -1,0 +1,21 @@
+name: Linux prototype
+on:
+  push:
+    branches: [linux-support]
+  pull_request:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth
+      - run: xvfb-run -a /usr/bin/python3 -m unittest discover -s linux
+      - run: bash linux/package.sh
+      - run: linux/out/YAAGL-x86_64.AppImage --appimage-extract-and-run --diagnose
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaagl-linux
+          path: linux/out/

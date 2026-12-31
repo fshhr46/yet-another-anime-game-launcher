@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=YAAGL Linux
+Exec=yaagl
+Icon=yaagl
+Categories=Game;
+Terminal=false

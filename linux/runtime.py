@@ -22,14 +22,20 @@ def runners():
     paths = [shutil.which(name) for name in ("wine", "wine64")]
     for root in (DATA / "runners", HOME / ".local/share/lutris/runners/wine"):
         paths.extend(sorted(root.glob("*/bin/wine*")))
-    return list(dict.fromkeys(str(p) for p in paths if p and
+    candidates = list(dict.fromkeys(str(p) for p in paths if p and
                 Path(p).name in ("wine", "wine64") and os.access(p, os.X_OK)))
 
 
-def inventory():
+    if not Path("/lib/ld-linux.so.2").exists():
+        candidates.sort(key=lambda p: not p.endswith("wine64"))
+    return candidates
+
+
+def inventory(icd=""):
     smi = probe("nvidia-smi", "--query-gpu=index,name,driver_version,uuid",
                 "--format=csv,noheader")
-    vk = probe("vulkaninfo")
+    vk = (probe("env", f"VK_DRIVER_FILES={icd}", f"VK_ICD_FILENAMES={icd}",
+                "vulkaninfo") if icd else probe("vulkaninfo"))
     devices = {}
     lines = [smi or "NVIDIA driver unavailable"]
     for block in re.split(r"(?m)^\s*apiVersion\s*=\s*", vk)[1:]:
@@ -42,7 +48,11 @@ def inventory():
         if "NVIDIA" in name[1] and uid:
             key = uid[1].replace("-", "").lower()
             if re.fullmatch("[0-9a-f]{32}", key):
+                api = re.search(r"(\d+)\.(\d+)", version)
+                if api and tuple(map(int, api.groups())) < (1, 3):
+                    lines.append("Vulkan below 1.3. Check DXVK version requirements.")
                 devices[key] = name[1]
+                lines.append(f"{name[1]} · {key}")
     if not devices:
         lines.append("No NVIDIA Vulkan UUID available. Check vulkan-tools and NVIDIA ICD.")
     if not Path("/lib/ld-linux.so.2").exists():

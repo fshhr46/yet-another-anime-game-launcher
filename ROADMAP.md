@@ -20,3 +20,9 @@ The bilingual Tk window and language change passed under Xvfb (8 tests
 total). Local logs capture launcher exceptions and child exit failures.
 Controller detection relies on Linux input permissions and Wine passthrough.
 Physical controller input and a real desktop session remain untested.
+
+AppImage and DEB built locally. Both extracted entry points ran diagnostics.
+GitHub Actions workflow added. Desktop menu integration after DEB installation
+is pending. The AppImage currently depends on host Python and Tk.
+The backend also launched Wine-GE's whoami.exe through its installer action
+inside a temporary prefix. This validates process execution only.

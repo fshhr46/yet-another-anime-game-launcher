@@ -45,7 +45,7 @@ class Launcher:
         self.diagnostics = ""
         self.gpus = {}
         self.draw()
-        self.run(self.scan)
+        self.refresh()
         root.after(100, self.poll)
 
     def tr(self, en, zh):
@@ -72,9 +72,12 @@ class Launcher:
                 self.results.put((None, sys.exc_info()))
         threading.Thread(target=worker, daemon=True).start()
 
+    def refresh(self):
+        self.run(self.scan, self.values["icd"].get())
+
     @staticmethod
-    def scan():
-        return rt.inventory(), game.discover()
+    def scan(icd):
+        return rt.inventory(icd), game.discover()
 
     def poll(self):
         self.root.after(100, self.poll)
@@ -94,13 +97,16 @@ class Launcher:
                     self.values[key].set(found[target][0])
             self.update_version()
             self.fields["gpu"]["values"] = ["", *self.gpus]
-            self.fields["wine"]["values"] = rt.runners()
+            runners = rt.runners()
+            self.fields["wine"]["values"] = runners
+            if runners and not self.values["wine"].get():
+                self.values["wine"].set(runners[0])
             self.status.set(self.tr("Scan complete", "扫描完成") if self.gpus else
                             self.tr("NVIDIA Vulkan unavailable · see diagnostics",
                                     "未检测到 NVIDIA Vulkan 设备 · 请查看诊断"))
             self.save()
         else:
-            self.run(self.scan)
+            self.refresh()
 
     def choose(self, key):
         path = filedialog.askopenfilename()
@@ -159,7 +165,7 @@ class Launcher:
              (tr("Run installer", "运行安装包"), lambda: self.start("setup")),
              (tr("Install Wine-GE", "安装 Wine-GE"), lambda: self.run(subprocess.check_call, ["sh", str(script)])),
              (tr("Install DXVK", "安装 DXVK"), lambda: self.start("dxvk"))],
-            [(tr("Scan", "扫描"), lambda: self.run(self.scan)),
+            [(tr("Scan", "扫描"), lambda: self.refresh()),
              (tr("Diagnostics", "诊断"), lambda: messagebox.showinfo("YAAGL", self.diagnostics)),
              (tr("Logs", "日志"), lambda: subprocess.Popen(["xdg-open", str(rt.DATA)])),
              (tr("Install / Update", "安装 / 更新"), lambda: self.start("hub")),
@@ -182,7 +188,7 @@ class Launcher:
         self.save()
         self.draw()
         if not self.busy:
-            self.run(self.scan)
+            self.refresh()
 
 
 def main():
