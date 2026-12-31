@@ -104,3 +104,30 @@ class Game(unittest.TestCase):
             self.assertEqual(env["DXVK_FILTER_DEVICE_UUID"], "a" * 32)
             self.assertEqual(env["DXVK_FRAME_RATE"], "30")
             self.assertEqual(cwd, hub.parent)
+
+    def test_live_errors_ignore_history_and_survive_rotation(self):
+        log = self.root / "wine.log"
+        missing = b"Library WDFLDR.SYS (needed by HoYoKProtect.sys) not found\n"
+        log.write_bytes(missing)
+        monitor = game.LaunchMonitor(log)
+        self.assertIsNone(monitor.poll())
+        with log.open("ab") as stream:
+            stream.write(missing[:20])
+            stream.flush()
+            self.assertIsNone(monitor.poll())
+            stream.write(missing[20:])
+        self.assertEqual(monitor.poll(), "WDFLDR.SYS")
+        self.assertIsNone(monitor.poll())
+        self.assertEqual(log.read_bytes(), missing * 2)
+        log.rename(self.root / "previous")
+        log.write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
+        self.assertEqual(monitor.poll(), "HoYoProtect")
+
+    def test_live_errors_do_not_blame_missing_library_for_other_failures(self):
+        log = self.root / "wine.log"
+        monitor = game.LaunchMonitor(log)
+        self.assertIsNone(monitor.poll())
+        log.write_bytes(b"ZwLoadDriver failed for another service\n" * 4)
+        self.assertIsNone(monitor.poll())
+        log.write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
+        self.assertEqual(monitor.poll(), "HoYoProtect")

@@ -52,11 +52,15 @@ class Launcher:
         self.values = {k: (tk.BooleanVar if isinstance(v, bool) else tk.StringVar)(
             value=saved.get(k, v)) for k, v in defaults.items()}
         self.status = tk.StringVar()
+        self.monitor = game.LaunchMonitor(rt.DATA / "wine.log")
+        self.failure = tk.StringVar()
+        self.last_error = None
         self.diagnostics = ""
         self.gpus = {}
         self.draw()
         self.refresh()
         root.after(100, self.poll)
+        root.after(750, self.watch_launch)
 
     def tr(self, en, zh):
         return zh if self.values["zh"].get() else en
@@ -81,6 +85,26 @@ class Launcher:
             except Exception:
                 self.results.put((None, sys.exc_info()))
         threading.Thread(target=worker, daemon=False).start()
+
+    def watch_launch(self):
+        self.root.after(750, self.watch_launch)
+        error = self.monitor.poll()
+        if not error:
+            return
+        logging.warning("Game launch failure: %s", error)
+        self.last_error = error
+        self.update_failure()
+
+    def update_failure(self):
+        if not self.last_error:
+            self.failure.set("")
+            return
+        if self.last_error == "WDFLDR.SYS":
+            message = self.tr("Wine could not find WDFLDR.SYS for HoYoKProtect.sys.",
+                              "Wine 缺少 WDFLDR.SYS，无法加载 HoYoKProtect.sys。")
+        else:
+            message = self.tr("Wine could not load HoYoProtect.", "Wine 无法加载 HoYoProtect。")
+        self.failure.set(self.tr("Last launch error · ", "最近启动错误 · ") + message)
 
     def refresh(self):
         self.run(self.scan, self.values["icd"].get())
@@ -124,6 +148,9 @@ class Launcher:
         else:
             self.refresh()
 
+    def show_diagnostics(self):
+        messagebox.showinfo("YAAGL", "\n".join(filter(None, (self.failure.get(), self.diagnostics))))
+
     def choose(self, key):
         path = filedialog.askopenfilename()
         if path:
@@ -146,6 +173,9 @@ class Launcher:
                     "Wine compatibility and account safety are unverified. Continue?",
                     "Wine 兼容性及账号安全尚未验证。继续启动？")):
                 return
+        if action in ("game", "hub"):
+            self.last_error = None
+            self.update_failure()
         self.run(game.launch, action, settings)
 
     def draw(self):
@@ -188,7 +218,7 @@ class Launcher:
              (tr("Install Wine-GE", "安装 Wine-GE"), lambda: self.run(subprocess.check_call, ["sh", str(script)])),
              (tr("Install DXVK", "安装 DXVK"), lambda: self.start("dxvk"))],
             [(tr("Scan", "扫描"), lambda: self.refresh()),
-             (tr("Diagnostics", "诊断"), lambda: messagebox.showinfo("YAAGL", self.diagnostics)),
+             (tr("Diagnostics", "诊断"), self.show_diagnostics),
              (tr("Logs", "日志"), lambda: subprocess.Popen(["xdg-open", str(rt.DATA)])),
              (tr("Install / Update", "安装 / 更新"), lambda: self.start("hub")),
              (tr("Play", "启动"), lambda: self.start("game"))]]
@@ -198,6 +228,9 @@ class Launcher:
             for title, fn in actions:
                 ttk.Button(bar, text=title, command=fn).pack(side="left", expand=True, fill="x")
         ttk.Label(panel, textvariable=self.status).grid(row=11, columnspan=3, sticky="w")
+        ttk.Label(panel, textvariable=self.failure, foreground="#b63222",
+                  wraplength=580).grid(row=12, columnspan=3, sticky="w")
+        self.update_failure()
         self.update_version()
         self.fields["game"].bind("<<ComboboxSelected>>", self.update_version)
 

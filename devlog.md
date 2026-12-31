@@ -4,6 +4,29 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 12:20 — AAGL review and live HoYoPlay launch diagnostics
+
+Reviewed [AAGL 3.19.9](https://github.com/an-anime-team/an-anime-game-launcher/blob/c8f6496e15680909bacef22a039d2bd389021f51/src/ui/main/launch.rs)
+and its [pinned launch SDK 1.36.13](https://github.com/an-anime-team/anime-launcher-sdk/blob/8c94f9048049aab1a98b84d340fb664c0dc1d750/src/games/genshin/game.rs).
+The SDK starts a Wine runner, waits for the process and checks whether a
+driver log was generated after a short run. Its timeout suggestion is a
+heuristic. It does not establish that a timeout caused a given failure.
+
+The [component index](https://github.com/an-anime-team/components/blob/5b4b5d0a78608c73252e6213b3a6df6e1e057673/components.json)
+lists multiple Wine builds. One of these has a partial WDF implementation.
+The 7.3.0 reports [#711](https://github.com/an-anime-team/an-anime-game-launcher/issues/711)
+and [#712](https://github.com/an-anime-team/an-anime-game-launcher/issues/712)
+describe driver initialization failures with a different error code.
+Neither demonstrates a working driver on our setup. No third-party patches
+or game-specific environment emulation were applied.
+
+YAAGL now reads new Wine log entries in the active profile while HoYoPlay
+remains open. It preserves the game's existing log. The real Global 7.3.0
+process started, reported error 4,1114,0 at 12:20:44 and exited. The monitor
+detected the missing WDFLDR.SYS dependency at 12:20:45. No game login page
+appeared. This confirms the local failure mode, not the cause of other users'
+failures.
+
 ### 04:36 — Local file check after the official launch retry
 
 The 04:35:48 attempt ended with the same driver initialization error. The

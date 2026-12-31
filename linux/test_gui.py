@@ -30,3 +30,22 @@ class GUI(unittest.TestCase):
                 self.assertFalse(app.busy)
                 self.assertIn("America", app.version.get())
                 self.assertTrue(yaagl.CONFIG.exists())
+
+    def test_live_log_while_hub_is_open(self):
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                yaagl.rt, "DATA", Path(tmp)), patch.object(
+                yaagl, "CONFIG", Path(tmp) / "settings.json"), patch.object(
+                yaagl.Launcher, "refresh"):
+            app = yaagl.Launcher(root)
+            app.busy = True
+            app.values["zh"].set(False)
+            log = Path(tmp) / "wine.log"
+            log.write_bytes(b"Library WDFLDR.SYS (needed by HoYoKProtect.sys) not found\n")
+            with self.assertLogs(level="WARNING"):
+                app.watch_launch()
+            self.assertIn("WDFLDR.SYS", app.failure.get())
+            app.language.invoke()
+            self.assertIn("缺少", app.failure.get())
+            self.assertTrue(app.busy)

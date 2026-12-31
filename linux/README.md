@@ -114,3 +114,9 @@ To keep a separate setup, set `YAAGL_PROFILE` to an absolute directory
 containing `prefix/` and `settings.json`. Use that same profile for the GUI,
 diagnostics and HoYoPlay. See the [development log](../devlog.md) for the
 tested environment and the remaining game startup error.
+
+While the desktop UI is open it watches new messages in the selected
+profile's wine.log. An error can appear before HoYoPlay exits. If it reports
+a generic HoYoProtect load failure, check the current log for details. The UI
+only names WDFLDR.SYS when Wine explicitly reports that missing dependency.
+No game logs are deleted.

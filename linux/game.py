@@ -49,14 +49,59 @@ class ProtectionDriverError(RuntimeError):
     """Wine reported a missing dependency of the official protection driver."""
 
 
+def driver_error(data):
+    failure = None
+    for line in data.lower().splitlines():
+        if b"wdfldr.sys" in line and b"hoyokprotect.sys" in line and b"not found" in line:
+            return "WDFLDR.SYS"
+        if b"zwloaddriver" in line and b"hoyoprotect" in line and b"failed" in line:
+            failure = "HoYoProtect"
+    return failure
+
+
 def protection_driver_failed(path):
     try:
         with path.open("rb") as stream:
             stream.seek(max(0, os.fstat(stream.fileno()).st_size - 262144))
-            return any(b"wdfldr.sys" in line and b"hoyokprotect.sys" in line
-                       and b"not found" in line for line in stream.read().lower().splitlines())
+            return driver_error(stream.read()) == "WDFLDR.SYS"
     except OSError:
         return False
+
+
+class LaunchMonitor:
+    """Follow new Wine errors while the official launcher remains open."""
+
+    def __init__(self, path):
+        self.path = path
+        self.identity = None
+        self.offset = 0
+        self.fragment = b""
+        try:
+            self.reset(path.stat(), skip=True)
+        except OSError:
+            pass
+
+    def reset(self, info, skip=False):
+        self.identity = (info.st_dev, info.st_ino)
+        self.offset = info.st_size if skip else 0
+        self.fragment = b""
+
+    def poll(self):
+        try:
+            with self.path.open("rb") as stream:
+                info = os.fstat(stream.fileno())
+                if (info.st_dev, info.st_ino) != self.identity or info.st_size < self.offset:
+                    self.reset(info)
+                stream.seek(self.offset)
+                block = stream.read(262144)
+                self.offset = stream.tell()
+        except OSError:
+            return None
+        if not block:
+            return None
+        lines, _, tail = (self.fragment + block).rpartition(b"\n")
+        self.fragment = tail[-4096:]
+        return driver_error(lines)
 
 
 def launch(action, settings):

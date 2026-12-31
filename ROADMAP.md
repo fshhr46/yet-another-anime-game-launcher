@@ -69,3 +69,10 @@ were present at their expected sizes and the game's protection driver matched
 its prefix copy by SHA-256. These checks were performed on disk. Automated
 tests cover launcher behavior only. The login screen remains blocked by the
 missing Windows driver framework dependency.
+
+## AAGL comparison and launch monitoring
+
+A real HoYoPlay launch reproduced the driver failure on Wine 11.23. YAAGL
+detected the new error while the official launcher stayed open. Login remains
+unverified. The Xvfb suite passed 20 tests, including simulated split writes,
+rotation, truncation, old logs and bilingual error display during a session.
