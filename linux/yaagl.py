@@ -223,6 +223,17 @@ def main():
     if "--diagnose" in sys.argv:
         print(rt.inventory()[1])
         return
+    if "--hoyoplay" in sys.argv:
+        settings = json.loads(CONFIG.read_text()) if CONFIG.is_file() else {}
+        if not settings.get("wine"):
+            settings["wine"] = next(iter(rt.runners()), "")
+        if not Path(settings.get("hub", "")).is_file():
+            hubs = game.discover(rt.PREFIX / "drive_c")[game.HUB]
+            if not hubs:
+                raise SystemExit("Install HoYoPlay in the selected Wine prefix first.")
+            settings["hub"] = hubs[0]
+        game.launch("hub", settings)
+        return
     root = tk.Tk()
     app = Launcher(root)
     root.protocol("WM_DELETE_WINDOW", lambda: (app.save(), root.destroy()))

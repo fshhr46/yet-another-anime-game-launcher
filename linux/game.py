@@ -13,6 +13,12 @@ GAME = "GenshinImpact.exe"
 HUB = "HoYoPlay.exe"
 
 
+def is_hub(path):
+    return path.name.lower() == HUB.lower() or (
+        path.name.lower() == "launcher.exe" and path.parent.name.lower() == "hoyoplay"
+    )
+
+
 def discover(*roots):
     found = {GAME: [], HUB: []}
     for root in roots or (PREFIX / "drive_c", HOME / "Games", HOME / ".wine/drive_c"):
@@ -21,9 +27,12 @@ def discover(*roots):
                 dirs.clear()
             dirs[:] = [d for d in dirs if d.lower() not in ("windows", "genshinimpact_data")]
             for name in files:
-                for target in found:
-                    if name.lower() == target.lower():
-                        found[target].append(str(Path(folder) / name))
+                if name.lower() == GAME.lower():
+                    found[GAME].append(str(Path(folder) / name))
+                elif name.lower() in (HUB.lower(), "launcher.exe"):
+                    path = Path(folder) / name
+                    if is_hub(path):
+                        found[HUB].append(str(path))
     return found
 
 
@@ -53,8 +62,8 @@ def protection_driver_failed(path):
 def launch(action, settings):
     wine = settings["wine"]
     play = action == "game"
-    dxvk = play and settings.get("dxvk", False)
-    env = environment(wine, dxvk, settings.get("gpu", "") if play else "",
+    dxvk = action in ("game", "hub") and settings.get("dxvk", False)
+    env = environment(wine, dxvk, settings.get("gpu", "") if dxvk else "",
                       settings.get("icd", ""))
     DATA.mkdir(parents=True, exist_ok=True)
     if action == "dxvk":
@@ -63,17 +72,22 @@ def launch(action, settings):
         cwd = DATA
     else:
         exe = Path(settings[action])
-        expected = {"game": GAME, "hub": HUB, "setup": exe.name}[action]
-        if (not exe.is_absolute() or not exe.is_file() or
-                exe.name.lower() != expected.lower() or exe.suffix.lower() != ".exe"):
-            raise ValueError(f"Select {expected or 'installer.exe'}")
+        if not exe.is_absolute() or not exe.is_file() or exe.suffix.lower() != ".exe":
+            raise ValueError("Select an existing Windows executable")
+        if play and exe.name.lower() != GAME.lower():
+            raise ValueError(f"Select {GAME}")
+        if action == "hub" and not is_hub(exe):
+            raise ValueError("Select HoYoPlay/launcher.exe or HoYoPlay.exe")
         cwd = exe.parent
         cmd = [wine, str(exe)]
+        if dxvk and not all((PREFIX / path).is_file() for path in (
+                ".yaagl-dxvk", "drive_c/windows/system32/d3d11.dll",
+                "drive_c/windows/system32/dxgi.dll")):
+            raise ValueError("Install DXVK first")
+        if action == "hub":
+            # Keep CEF software rendering separate from the game's DXVK selection.
+            cmd.append("--disable-gpu")
         if play:
-            if dxvk and not (PREFIX / ".yaagl-dxvk").is_file():
-                raise ValueError("Install DXVK first")
-            if dxvk and not (PREFIX / "drive_c/windows/system32/d3d11.dll").exists():
-                raise ValueError("Install DXVK first")
             size = settings.get("size")
             if size:
                 if not re.fullmatch(r"\d{3,5}x\d{3,5}", size):
@@ -81,7 +95,7 @@ def launch(action, settings):
                 w, h = size.split("x")
                 cmd.extend(["-screen-width", w, "-screen-height", h])
             cmd.extend(["-screen-fullscreen", str(int(settings.get("fullscreen", True)))])
-    if play:
+    if action in ("game", "hub"):
         fps = str(settings.get("fps", "")).strip()
         if dxvk and fps:
             if not fps.isascii() or not fps.isdigit() or not 1 <= int(fps) <= 360:
@@ -100,7 +114,7 @@ def run_process(action, settings, cmd, env, cwd):
             log_path.replace(DATA / "wine.previous.log")
         with log_path.open("wb") as log:
             result = subprocess.run(cmd, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
-        if play:
+        if play or action == "hub":
             wait_for_wine(env)
         result.check_returncode()
     except subprocess.CalledProcessError as exc:

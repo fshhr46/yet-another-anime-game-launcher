@@ -7,6 +7,11 @@ from pathlib import Path
 
 HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "yaagl"
+# Keep per-runner prefixes, registry backups, logs and settings together.
+if os.environ.get("YAAGL_PROFILE"):
+    DATA = Path(os.environ["YAAGL_PROFILE"]).expanduser()
+    if not DATA.is_absolute():
+        raise ValueError("YAAGL_PROFILE must be an absolute path")
 PREFIX = DATA / "prefix"
 
 

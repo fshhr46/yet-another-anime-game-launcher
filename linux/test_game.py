@@ -37,7 +37,8 @@ class Game(unittest.TestCase):
         hub.touch()
         for action in ("setup", "hub"):
             game.launch(action, {"wine": "/bin/echo", action: str(hub)})
-            self.assertEqual((self.root / "wine.log").read_text().strip(), str(hub))
+            args = str(hub) + (" --disable-gpu" if action == "hub" else "")
+            self.assertEqual((self.root / "wine.log").read_text().strip(), args)
 
     def test_missing(self):
         with self.assertRaises(ValueError):
@@ -64,6 +65,7 @@ class Game(unittest.TestCase):
         dll = self.root / "drive_c/windows/system32/d3d11.dll"
         dll.parent.mkdir(parents=True)
         dll.touch()
+        dll.with_name("dxgi.dll").touch()
         (self.root / ".yaagl-dxvk").touch()
         with patch("game.PREFIX", self.root), patch("game.subprocess.run") as run, \
                 patch("game.wait_for_wine") as wait:
@@ -71,3 +73,34 @@ class Game(unittest.TestCase):
             env = run.call_args.kwargs["env"]
             self.assertEqual(env["DXVK_FRAME_RATE"], "60")
             wait.assert_called_once_with(env)
+
+    @patch("game.wait_for_wine")
+    def test_official_entry(self, wait):
+        hub = self.root / "HoYoPlay/launcher.exe"
+        hub.parent.mkdir()
+        hub.touch()
+        other = self.root / "launcher.exe"
+        other.touch()
+        self.assertEqual(game.discover(self.root)[game.HUB], [str(hub)])
+        game.launch("hub", dict(wine="/bin/echo", hub=str(hub)))
+        wait.assert_called_once()
+        with self.assertRaises(ValueError):
+            game.launch("hub", dict(wine="/bin/echo", hub=str(other)))
+
+    def test_hub_inherits_graphics_settings(self):
+        hub = self.root / "HoYoPlay/launcher.exe"
+        hub.parent.mkdir()
+        hub.touch()
+        dlls = self.root / "drive_c/windows/system32"
+        dlls.mkdir(parents=True)
+        for dll in ("d3d11.dll", "dxgi.dll"):
+            (dlls / dll).touch()
+        (self.root / ".yaagl-dxvk").touch()
+        with patch("game.PREFIX", self.root), patch("game.run_process") as run:
+            game.launch("hub", dict(wine="/bin/true", hub=str(hub), dxvk=True,
+                                    gpu="a" * 32, fps="30"))
+            _, _, cmd, env, cwd = run.call_args.args
+            self.assertEqual(cmd, ["/bin/true", str(hub), "--disable-gpu"])
+            self.assertEqual(env["DXVK_FILTER_DEVICE_UUID"], "a" * 32)
+            self.assertEqual(env["DXVK_FRAME_RATE"], "30")
+            self.assertEqual(cwd, hub.parent)

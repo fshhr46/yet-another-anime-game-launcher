@@ -54,7 +54,7 @@ Wine is not a security sandbox. Only launch executables you trust.
    the default adapter. This does not reserve a GPU or isolate workloads.
 3. Use Official site to obtain the Windows HoYoPlay installer from HoYoverse.
    Run installer opens a local EXE picker. After setup, scan or browse for
-   HoYoPlay.exe. Install / Update opens the official client. Use its download,
+   HoYoPlay/launcher.exe or HoYoPlay.exe. Install / Update opens the official client. Use its download,
    resume, locate and repair controls. Scan checks the prefix, ~/Games and
    ~/.wine/drive_c up to seven directories deep. Browse for GenshinImpact.exe
    elsewhere. The local version comes from adjacent config.ini.
@@ -92,7 +92,7 @@ Use a platform supported by the publisher. YAAGL does not implement a bypass.
 Selecting a resolution temporarily sets the Global client's display dimensions
 and fullscreen mode in the private Wine registry. The optional HDR checkbox
 requests HDR for this session. Hardware and desktop HDR support are still
-required. The DXVK FPS limit affects only the game process.
+required. The DXVK FPS limit applies to launched DXVK processes.
 
 YAAGL locks its prefix while a launch is in progress. Close other applications
 using this prefix to let Wine finish. On game exit, YAAGL restores previous
@@ -100,3 +100,17 @@ display values and removes settings that did not exist before launch.
 If interrupted, it retries restoration from display-backup.json before the
 next launch. Keep that file with its prefix. The two most recent process
 logs are wine.log and wine.previous.log.
+
+### Reopen the official launcher
+
+After installation, run `./linux/launch.sh --hoyoplay` in the same graphical
+session. The launcher recognizes both `HoYoPlay/launcher.exe` and
+`HoYoPlay.exe`. The embedded browser uses software rendering. Wine children
+inherit the selected DXVK adapter and frame limit. If the game already exists,
+use **Game Settings → Relocate Game** and select the folder containing
+`GenshinImpact.exe`. Verify the version and **Start Game** button.
+
+To keep a separate setup, set `YAAGL_PROFILE` to an absolute directory
+containing `prefix/` and `settings.json`. Use that same profile for the GUI,
+diagnostics and HoYoPlay. See the [development log](../devlog.md) for the
+tested environment and the remaining game startup error.
