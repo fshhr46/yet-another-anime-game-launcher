@@ -211,3 +211,11 @@ No game-specific scripts or third-party AAGL repack were tested.
 
 The Xvfb test suite covers launcher behavior using fixtures. The official
 resource check and runtime comparisons above were separate hardware checks.
+
+## DW-Proton host dependency comparison
+
+Real checks removed the i386 loader warning inside a temporary Linux mount
+namespace and exercised the 32-bit command interpreter. Starting Global
+7.3.0 with those libraries, then also matching YAAGL's game working directory,
+still resulted in exit 5 and [4,643,0]. The host configuration remained
+unchanged. The fixture suite does not validate the publisher's driver.

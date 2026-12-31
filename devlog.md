@@ -4,6 +4,22 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 15:29 — Isolate the Steam runtime loader warning
+
+The previous DW-Proton 11.0-20 run reported a missing i386 loader in
+pressure-vessel. Extracted verified Ubuntu 22.04 i386 packages into a
+private directory. A read-only library overlay in the test mount namespace
+exposed them only to the test processes. The 32-bit Windows command
+interpreter loaded successfully and the original loader warning disappeared.
+
+The same direct 1080p windowed launch failed at 15:29:03. A second run
+at 15:29:21 used the game directory as the working directory, matching
+YAAGL's direct launch behavior. Both runs exited with code 5 and fresh
+0xC0000355 and [4,643,0] errors. The optional Steam library drive warning
+remained. Both runs loaded the client and both Wine framework modules.
+These changes did not reach login and were not made defaults. The original
+four hashes matched and the host loader path remained absent on exit.
+
 ### 15:26 — DW-Proton 11.0-17 version comparison
 
 Verified Dawn Winery's published SHA-512 for the original
