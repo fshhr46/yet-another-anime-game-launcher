@@ -76,3 +76,13 @@ A real HoYoPlay launch reproduced the driver failure on Wine 11.23. YAAGL
 detected the new error while the official launcher stayed open. Login remains
 unverified. The Xvfb suite passed 20 tests, including simulated split writes,
 rotation, truncation, old logs and bilingual error display during a session.
+
+## Read-only package verification
+
+On hardware, a separate full MD5 pass matched all 8,733 Global 7.3.0
+manifest entries. The new launcher's manifest reader independently parsed
+the same entries and confirmed their sizes. The login screen remains blocked.
+
+Under Xvfb, 22 tests passed. Extracted AppImage and DEB entry points returned
+the expected exit codes for matching, corrupted and absent test installations
+without a display. These fixtures do not test HoYoPlay repair or game startup.

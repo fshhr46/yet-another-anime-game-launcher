@@ -247,8 +247,28 @@ class Launcher:
             self.refresh()
 
 
+def verify_installation(folder):
+    problems = 0
+    try:
+        for count, (name, problem) in enumerate(game.verify_files(folder), 1):
+            if problem:
+                print(f"{problem}: {name}", file=sys.stderr)
+                problems += 1
+            if count % 500 == 0:
+                print(f"Checked {count} entries…", flush=True)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"Verification incomplete: {exc}", file=sys.stderr)
+        return 2
+    print(f"Checked {count} manifest entries. Problems: {problems}")
+    return int(bool(problems))
+
+
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ["--verify"]:
+        if len(sys.argv) != 3:
+            raise SystemExit("Usage: yaagl --verify GAME_DIRECTORY")
+        raise SystemExit(verify_installation(sys.argv[2]))
     rt.DATA.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
                         handlers=[RotatingFileHandler(rt.DATA / "launcher.log",

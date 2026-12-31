@@ -1,3 +1,5 @@
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +26,39 @@ class Game(unittest.TestCase):
         self.root.joinpath("loop").symlink_to(self.root)
         self.assertEqual(game.discover(self.root)[game.GAME], [str(self.exe)])
         self.assertEqual(game.version(self.exe), "5.1.0")
+
+    def entry(self, name):
+        return json.dumps(dict(remoteName=name, fileSize=9,
+                               md5=hashlib.md5(b"unchanged", usedforsecurity=False).hexdigest()))
+
+    def test_verify_all_local_manifests_read_only(self):
+        folder = self.exe.parent
+        (folder / "pkg_version").write_text(self.entry(game.GAME))
+        (folder / "beyond_pkg_version").write_text(self.entry("missing.bin"))
+        (folder / "Audio_English(US)_pkg_version").write_text(
+            self.entry("short") + "\n" + self.entry("corrupt"))
+        (folder / "short").write_bytes(b"x")
+        (folder / "corrupt").write_bytes(b"corrupted")
+        self.assertEqual(dict(game.verify_files(folder)), {
+            game.GAME: "", "missing.bin": "missing", "short": "size mismatch",
+            "corrupt": "MD5 mismatch"})
+        self.assertEqual((folder / "corrupt").read_bytes(), b"corrupted")
+        self.assertFalse((folder / "missing.bin").exists())
+
+    def test_verify_rejects_invalid_or_unsafe_inputs(self):
+        manifest = self.exe.with_name("pkg_version")
+        self.exe.with_name("link").symlink_to(self.exe)
+        with self.assertRaises(ValueError):
+            list(game.verify_files(self.exe.parent))
+        for line in ("", "{", "{}", self.entry("../escape"), self.entry("link"),
+                     self.entry(str(self.exe))):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                manifest.write_text(line)
+                list(game.verify_files(self.exe.parent))
+        manifest.unlink()
+        manifest.symlink_to(self.exe)
+        with self.assertRaises(ValueError):
+            list(game.verify_files(self.exe.parent))
 
     @patch("session.Registry")
     def test_launch(self, registry):

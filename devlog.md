@@ -4,6 +4,26 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 12:32 — Community reports and full local package verification
+
+The public [Dawn Winery issue #111](https://dawn.wine/dawn-winery/dwproton/issues/111)
+mentions a successful launch after repair in a discussion of the Chinese
+client. The Discord invite exposed no searchable messages in this session.
+The closest match was [WineHQ report 60757](https://list.winehq.org/hyperkitty/list/wine-bugs%40list.winehq.org/thread/NBMR6JJI6K3DVOYDRIGX6DK5TRUEOHDZ/).
+It reports the same missing WDFLDR.SYS, c0000142 and 4,1114,0 on 7.2.
+[Nadare's Global report](https://nadare.app/games/genshin-impact/) uses
+DW-Proton. It does not establish a fix for this Wine 11.23 failure.
+
+Before considering another download, a low-priority read-only pass compared
+all 162,748,987,393 listed bytes against local MD5 values. All 2,870 base,
+5,683 Beyond and 180 English audio entries matched. No evidence of file
+corruption was found in that scope. The local manifests do not establish
+publisher authenticity. No repair, runtime change or login attempt followed.
+
+Added `--verify GAME_DIRECTORY` to repeat the check without opening a window.
+Code 0 means all listed files matched, 1 reports discrepancies and 2 indicates
+an incomplete check. HoYoPlay remains responsible for repair.
+
 ### 12:20 — AAGL review and live HoYoPlay launch diagnostics
 
 Reviewed [AAGL 3.19.9](https://github.com/an-anime-team/an-anime-game-launcher/blob/c8f6496e15680909bacef22a039d2bd389021f51/src/ui/main/launch.rs)

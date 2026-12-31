@@ -80,6 +80,22 @@ paths. The DEB registers a desktop entry. The thin AppImage uses host
 Python/Tk and external Wine. Without FUSE use
 `linux/out/YAAGL-x86_64.AppImage --appimage-extract-and-run`.
 
+### Read-only installation check
+
+While the game and updater are idle, pass the folder containing `pkg_version`
+to the launcher. This command also works without a display.
+
+```sh
+./linux/launch.sh --verify "/path/to/Genshin Impact game"
+```
+
+YAAGL compares sizes and MD5 checksums against the local base manifest and
+any present `*_pkg_version` manifests. It reads the entire listed installation,
+which can take several minutes. It never downloads or repairs files. Exit 0
+means the listed files match, 1 indicates discrepancies and 2 means the
+check was incomplete. Use HoYoPlay for repair. This check cannot authenticate
+the manifests, detect a missing optional manifest or verify Wine compatibility.
+
 ### Known launch limitation
 
 In a Global 7.3.0 test on Wine 11, the game exited before its first screen.

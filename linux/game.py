@@ -1,5 +1,7 @@
 """HoYoPlay owns installation, updates and repair."""
 import configparser
+import hashlib
+import json
 import logging
 import os
 import re
@@ -11,6 +13,51 @@ from runtime import DATA, HOME, PREFIX, environment
 
 GAME = "GenshinImpact.exe"
 HUB = "HoYoPlay.exe"
+
+
+def manifest_entries(folder):
+    """Read the base manifest and any installed content or audio manifests."""
+    root = Path(folder).resolve(strict=True)
+    for manifest in [root / "pkg_version", *sorted(root.glob("*_pkg_version"))]:
+        if manifest.is_symlink() or not manifest.is_file():
+            raise ValueError(f"Missing or unsafe manifest: {manifest.name}")
+        count = 0
+        with manifest.open(encoding="utf-8-sig") as entries:
+            for number, line in enumerate(entries, 1):
+                if not line.strip():
+                    continue
+                try:
+                    entry = json.loads(line)
+                    name, size, md5 = entry["remoteName"], entry["fileSize"], entry["md5"]
+                    if (not isinstance(name, str) or not name.isprintable() or not name
+                            or Path(name).is_absolute() or ".." in Path(name).parts
+                            or type(size) is not int or size < 0
+                            or not re.fullmatch(r"[0-9a-fA-F]{32}", md5)):
+                        raise ValueError
+                except (TypeError, ValueError, KeyError) as exc:
+                    raise ValueError(f"Invalid entry in {manifest.name}, line {number}") from exc
+                path = root / name
+                if path.resolve() != path:
+                    raise ValueError(f"Symlink in {manifest.name}, line {number}")
+                count += 1
+                yield path, name, size, md5.lower()
+        if not count:
+            raise ValueError(f"Empty manifest: {manifest.name}")
+
+
+def verify_files(folder):
+    """Yield (relative name, problem) for each entry in local package manifests."""
+    for path, name, size, md5 in manifest_entries(folder):
+        if not path.is_file():
+            yield name, "missing"
+        elif path.stat().st_size != size:
+            yield name, "size mismatch"
+        else:
+            digest = hashlib.md5(usedforsecurity=False)
+            with path.open("rb") as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(block)
+            yield name, "" if digest.hexdigest() == md5 else "MD5 mismatch"
 
 
 def is_hub(path):
