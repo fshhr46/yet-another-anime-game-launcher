@@ -4,6 +4,21 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 04:36 — Local file check after the official launch retry
+
+The 04:35:48 attempt ended with the same driver initialization error. The
+official Global branch and installed client both report 7.3.0. A read-only
+check found all 8,733 listed entries at their expected sizes across the
+base, Beyond and English audio manifests. This was a size check, not a
+full content hash verification. The installed HoYoKProtect.sys and its Wine
+prefix copy matched by SHA-256. None of these manifests lists WDFLDR.SYS.
+
+The active Wine prefix lacks the required framework component. Repeating
+the download would not supply it from these manifests. The publisher's
+[PC requirements](https://support.hoyoverse.com/hc/en-us/articles/52089402685593-What-are-the-system-requirements-to-play-Genshin-Impact)
+list 64-bit Windows. Resume the Linux test when the publisher or compatibility
+layer provides a supported path for this dependency.
+
 ### 04:28 — Retest through the committed HoYoPlay entry point
 
 Reopened the official client using `--hoyoplay` in the isolated profile.

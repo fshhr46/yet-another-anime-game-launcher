@@ -63,3 +63,9 @@ Wine 11.23 profile. It retained the relocated 7.3.0 Global installation.
 The official Start Game action reproduced the missing driver dependency.
 The game did not reach its login screen. See [devlog.md](devlog.md) for
 the dated evidence. The 17-test suite passed under Xvfb.
+
+The follow-up on the installed client confirmed all 8,733 manifest entries
+were present at their expected sizes and the game's protection driver matched
+its prefix copy by SHA-256. These checks were performed on disk. Automated
+tests cover launcher behavior only. The login screen remains blocked by the
+missing Windows driver framework dependency.
