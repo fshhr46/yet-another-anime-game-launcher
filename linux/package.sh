@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 umask 022
 app="$tmp/YAAGL.AppDir"
 mkdir -p "$app/usr/"{bin,lib/yaagl,share/{applications,pixmaps}}
-cp launch.sh yaagl.py game.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
+cp launch.sh yaagl.py game.py releases.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
 cp yaagl.desktop "$app/usr/share/applications/"
 cp ../src/icons/appIcon.png "$app/usr/share/pixmaps/yaagl.png"
 cat > "$app/usr/bin/yaagl" <<'EOF'

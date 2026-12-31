@@ -1,6 +1,7 @@
 """YAAGL Linux desktop entry point."""
 import json
 import logging
+from http.client import HTTPException
 import os
 import queue
 import subprocess
@@ -23,6 +24,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import game
+import releases
 import runtime as rt
 
 CONFIG = rt.DATA / "settings.json"
@@ -40,6 +42,8 @@ class Launcher:
         root.report_callback_exception = report
         self.results = queue.Queue()
         self.busy = False
+        self.release = None
+        self.checking = False
         try:
             saved = json.loads(CONFIG.read_text())
         except (OSError, ValueError):
@@ -109,6 +113,15 @@ class Launcher:
     def refresh(self):
         self.run(self.scan, self.values["icd"].get())
 
+    def check_updates(self):
+        if self.busy:
+            return
+        self.checking = True
+        self.release = None
+        self.update_version()
+        self.run(releases.fetch_release)
+        self.status.set(self.tr("Checking HoYoPlay Global…", "正在检查官方国际服版本…"))
+
     @staticmethod
     def scan(icd):
         devices, details = rt.inventory(icd)
@@ -122,6 +135,18 @@ class Launcher:
             return
         result, error = self.results.get()
         self.busy = False
+        if self.checking:
+            self.checking = False
+            if error and isinstance(error[1], (HTTPException, OSError, ValueError)):
+                logging.warning("Global version check failed: %s", error[0].__name__)
+                self.status.set(self.tr("Version check unavailable. Local scan still works.",
+                                        "暂时无法查询官方版本，仍可扫描本地文件。"))
+                return
+            if not error:
+                self.release = result
+                self.update_version()
+                self.status.set(self.tr("Version check complete", "版本检查完成"))
+                return
         if error:
             if isinstance(error[1], game.ProtectionDriverError):
                 self.status.set(self.tr("Game protection driver unavailable", "游戏保护驱动不可用"))
@@ -191,7 +216,11 @@ class Launcher:
                                    command=self.translate)
         self.language.grid(row=0, column=2, sticky="e")
         self.version = tk.StringVar()
-        ttk.Label(panel, textvariable=self.version).grid(row=1, columnspan=3, sticky="w", pady=10)
+        ttk.Label(panel, textvariable=self.version, wraplength=520).grid(
+            row=1, columnspan=2, sticky="w", pady=10)
+        self.check_button = ttk.Button(panel, text=tr("Check updates", "检查更新"),
+                                       command=self.check_updates)
+        self.check_button.grid(row=1, column=2, sticky="e")
         self.fields = {}
         labels = {"game": tr("Game", "游戏"), "hub": "HoYoPlay", "wine": "Wine",
                   "icd": "Vulkan ICD", "gpu": "DXVK GPU UUID", "size": tr("Resolution", "分辨率")}
@@ -234,11 +263,29 @@ class Launcher:
         self.update_failure()
         self.update_version()
         self.fields["game"].bind("<<ComboboxSelected>>", self.update_version)
+        self.fields["game"].bind("<FocusOut>", self.update_version)
+        self.fields["game"].bind("<Return>", self.update_version)
 
     def update_version(self, event=None):
         path = self.values["game"].get()
-        self.version.set(self.tr("Choose America in-game", "请在游戏内选择 America") +
-                         "   ·   " + (game.version(path) if path else "?"))
+        local = game.version(path) if path and Path(path).is_file() else "?"
+        parts = [self.tr("Choose America in-game", "请在游戏内选择 America"),
+                 self.tr("Local ", "本地 ") + local]
+        if self.release:
+            labels = {
+                "unselected": ("Select game", "请选择客户端"),
+                "missing": ("Check game path", "请检查游戏路径"),
+                "unknown": ("Local version unknown", "本地版本未知"),
+                "current": ("Versions match", "版本一致"),
+                "ahead": ("Local version is newer", "本地版本较新"),
+                "incremental": ("Delta update available via HoYoPlay", "HoYoPlay 提供增量更新"),
+                "update": ("Update via HoYoPlay", "请用 HoYoPlay 更新"),
+            }
+            parts.extend([self.tr("Live ", "正式版 ") + self.release.live,
+                          self.tr(*labels[self.release.status(path)])])
+            if self.release.upcoming:
+                parts.append(self.tr("Preload ", "预下载 ") + self.release.upcoming)
+        self.version.set("   ·   ".join(parts))
 
     def translate(self):
         self.values["zh"].set(not self.values["zh"].get())
@@ -266,6 +313,18 @@ def verify_installation(folder):
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ["--check-updates"]:
+        if len(sys.argv) != 3:
+            raise SystemExit("Usage: yaagl --check-updates GAME_DIRECTORY")
+        path = Path(sys.argv[2]) / game.GAME
+        try:
+            release = releases.fetch_release()
+        except (HTTPException, OSError, ValueError) as exc:
+            raise SystemExit(f"Global version check unavailable ({type(exc).__name__})")
+        print(json.dumps(dict(installed=game.version(path) if path.is_file() else None,
+                              live=release.live, preload=release.upcoming or None,
+                              status=release.status(path))))
+        return
     if sys.argv[1:2] == ["--verify"]:
         if len(sys.argv) != 3:
             raise SystemExit("Usage: yaagl --verify GAME_DIRECTORY")

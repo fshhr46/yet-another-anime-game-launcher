@@ -59,9 +59,11 @@ Wine is not a security sandbox. Only launch executables you trust.
 3. Use Official site to obtain the Windows HoYoPlay installer from HoYoverse.
    Run installer opens a local EXE picker. After setup, scan or browse for
    HoYoPlay/launcher.exe or HoYoPlay.exe. Install / Update opens the official client. Use its download,
-   resume, locate and repair controls. Scan checks the prefix, ~/Games and
-   ~/.wine/drive_c up to seven directories deep. Browse for GenshinImpact.exe
-   elsewhere. The local version comes from adjacent config.ini.
+   resume, locate and repair controls. Scan first reads the Global game location
+   registered by HoYoPlay, including relocated folders on mapped Wine drives.
+   It also checks the prefix, ~/Games and ~/.wine/drive_c up to seven directories
+   deep. Browse for GenshinImpact.exe elsewhere. The local version comes from
+   adjacent config.ini.
 4. Select America in-game. Wine support and account safety are unverified.
    Stop if the game or anti-cheat refuses to run. No bypass is provided.
    Pair DualSense through Linux first. Diagnostics lists detected controllers.
@@ -83,6 +85,21 @@ before updating pins or supplying trusted APPIMAGETOOL and APPIMAGE_RUNTIME
 paths. The DEB registers a desktop entry. The thin AppImage uses host
 Python/Tk and external Wine. Without FUSE use
 `linux/out/YAAGL-x86_64.AppImage --appimage-extract-and-run`.
+
+### Check updates
+
+**Check updates** queries HoYoPlay's public Global branch on demand. It shows
+the local and live versions, any upcoming preload, and whether the publisher
+lists the local version for an incremental update. A version match alone
+does not establish file integrity or game compatibility. Scanning and starting
+the launcher work offline. For a JSON result without a display, use
+
+```sh
+./linux/launch.sh --check-updates "/path/to/Genshin Impact game"
+```
+
+The query sends no installation paths or account data. Use **Install / Update**
+for actual transfers and resume in the official client.
 
 ### Read-only installation check
 

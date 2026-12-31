@@ -4,6 +4,19 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 14:26 — Global version checks and relocated game discovery
+
+Reviewed the macOS Sophon action selection and its pinned Swift dependency.
+Implemented read-only branch comparison in Python using HoYoPlay's public
+Global metadata. The GUI and CLI distinguish live versions, preloads and
+incremental source versions. HoYoPlay owns download, resume and repair.
+
+Reading the Global registration in the active prefix found the mapped game
+directory without scanning the whole drive. The incomplete download in
+the default directory was not selected. The official live version matched
+the installed 7.3.0 client. This check does not resolve the protection
+driver failure or certify that the game can launch.
+
 ### 13:18 — Launch through official HoYoPlay on Wine 12.0-rc3
 
 YAAGL now passes the profile's optional WoW64 selection directly to Wine.

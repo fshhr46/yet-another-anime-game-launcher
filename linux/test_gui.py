@@ -11,6 +11,41 @@ import yaagl
 
 @unittest.skipUnless(os.getenv("DISPLAY"), "requires X display")
 class GUI(unittest.TestCase):
+    def wait_for_worker(self, root, app):
+        deadline = time.monotonic() + 3
+        while app.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(.02)
+        self.assertFalse(app.busy)
+
+    def test_on_demand_global_check(self):
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                yaagl, "CONFIG", Path(tmp) / "settings.json"), patch.object(
+                yaagl.Launcher, "refresh"), patch("releases.fetch_release") as fetch:
+            exe = Path(tmp) / yaagl.game.GAME
+            exe.touch()
+            exe.with_name("config.ini").write_text("[General]\ngame_version=7.3.0")
+            app = yaagl.Launcher(root)
+            app.values["game"].set(str(exe))
+            app.values["zh"].set(False)
+            fetch.assert_not_called()
+            fetch.return_value = yaagl.releases.Release("7.3.0", (), "7.4.0")
+            app.check_button.invoke()
+            self.wait_for_worker(root, app)
+            self.assertIn("Versions match", app.version.get())
+            self.assertIn("Preload 7.4.0", app.version.get())
+            app.language.invoke()
+            self.assertIn("版本一致", app.version.get())
+            fetch.side_effect = TimeoutError
+            with self.assertLogs(level="WARNING"):
+                app.check_button.invoke()
+                self.wait_for_worker(root, app)
+            self.assertIn("无法查询", app.status.get())
+            self.assertIn("7.3.0", app.version.get())
+            self.assertNotIn("7.4.0", app.version.get())
+
     def test_window(self):
         root = yaagl.tk.Tk()
         self.addCleanup(root.destroy)
@@ -26,11 +61,7 @@ class GUI(unittest.TestCase):
                 app.language.invoke()
                 self.assertEqual(app.values["zh"].get(), zh)
                 self.assertIn("English" if zh else "Chinese", app.language["text"])
-                deadline = time.monotonic() + 3
-                while app.busy and time.monotonic() < deadline:
-                    root.update()
-                    time.sleep(.02)
-                self.assertFalse(app.busy)
+                self.wait_for_worker(root, app)
                 self.assertIn("America", app.version.get())
                 self.assertTrue(json.loads(yaagl.CONFIG.read_text())["wow64"])
 

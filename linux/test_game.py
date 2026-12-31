@@ -27,6 +27,23 @@ class Game(unittest.TestCase):
         self.assertEqual(game.discover(self.root)[game.GAME], [str(self.exe)])
         self.assertEqual(game.version(self.exe), "5.1.0")
 
+    def test_hoyoplay_relocation_uses_active_global_drive(self):
+        prefix = self.root / "prefix"
+        drives = prefix / "dosdevices"
+        drives.mkdir(parents=True)
+        (drives / "g:").symlink_to(self.root)
+        reg = prefix / "user.reg"
+        reg.write_text(r'[Software\\Cognosphere\\HYP\\1_0\\hk4e_global] 123' + "\n"
+                       r'"GameInstallPath"="G:\\Games with spaces"' + "\n")
+        with patch("game.PREFIX", prefix), patch("game.HOME", self.root):
+            self.assertEqual(game.discover()[game.GAME], [str(self.exe)])
+        original = reg.read_text()
+        for bad in (original.replace("hk4e_global", "hk4e_cn"),
+                    original.replace("G:", "X:"), original.replace("G:", "G:bad"),
+                    original.replace("G:", r"G:\\.."), original.rstrip()[:-1]):
+            reg.write_text(bad)
+            self.assertIsNone(game.registered_game(prefix))
+
     def entry(self, name):
         return json.dumps(dict(remoteName=name, fileSize=9,
                                md5=hashlib.md5(b"unchanged", usedforsecurity=False).hexdigest()))

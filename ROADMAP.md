@@ -110,3 +110,13 @@ display setup and recovery. A cached archive stood in for a network download
 when checking Wine-GE installation and discovery in a custom profile.
 AppImage and DEB built under umask 077. Both extracted launchers handled
 matching, corrupted and missing installation fixtures as expected.
+
+## Global branch metadata and relocated installations
+
+The active Wine profile returned the existing Global game from its mapped
+drive and one official launcher. The real public branch API and installed
+client both reported 7.3.0 with no preload. The CLI reported a version match.
+
+Thirty tests passed under Xvfb. Simulations covered malformed metadata,
+different regions, numeric ordering, incremental updates, preloads, network
+failure, mapped drives and bilingual display. No update or login was attempted.

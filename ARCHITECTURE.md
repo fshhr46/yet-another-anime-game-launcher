@@ -17,6 +17,14 @@ could expose these operations through a typed local sidecar. The macOS
 build and channel definitions remain unchanged. HoYoPlay owns account access,
 downloads, resume, file validation and updates. America is selected in-game.
 
+Linux independently implements the read-only parts of the macOS Sophon
+workflow. `linux/releases.py` reads the public HoYoPlay Global branch tags
+only on request. It compares numeric versions, keeps preloads separate and
+reports the publisher's incremental source list. It does not embed the
+macOS Swift CLI, consume signed package URLs or infer unfinished transfers.
+`linux/game.py` reads the active prefix's HoYoPlay relocation entry and
+resolves the selected drive without recursively scanning mapped drives.
+
 ## Global launch lifecycle
 
 linux/game.py handles command construction, process status and Wine shutdown.

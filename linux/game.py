@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from session import session, wait_for_wine
 from runtime import DATA, HOME, PREFIX, environment
@@ -66,8 +66,35 @@ def is_hub(path):
     )
 
 
+def registered_game(prefix):
+    """Read HoYoPlay's Global relocation record without starting Wine."""
+    section = r"[Software\\Cognosphere\\HYP\\1_0\\hk4e_global]"
+    active = False
+    try:
+        with (prefix / "user.reg").open(encoding="utf-8", errors="replace") as registry:
+            for line in registry:
+                if line.startswith("["):
+                    active = line.startswith(section)
+                if not active or not line.startswith('"GameInstallPath"='):
+                    continue
+                location = PureWindowsPath(json.loads(line.partition("=")[2]))
+                if (not location.is_absolute() or not re.fullmatch("[a-zA-Z]:", location.drive)
+                        or ".." in location.parts):
+                    return None
+                drive = (prefix / "dosdevices" / location.drive.lower()).resolve(strict=True)
+                exe = drive.joinpath(*location.parts[1:], GAME)
+                return exe if exe.is_file() else None
+    except (OSError, ValueError, TypeError, RuntimeError):
+        return None
+    return None
+
+
 def discover(*roots):
     found = {GAME: [], HUB: []}
+    if not roots:
+        relocated = registered_game(PREFIX)
+        if relocated:
+            found[GAME].append(str(relocated))
     for root in roots or (PREFIX / "drive_c", HOME / "Games", HOME / ".wine/drive_c"):
         for folder, dirs, files in os.walk(root):
             if len(Path(folder).relative_to(root).parts) >= 7:
@@ -80,6 +107,7 @@ def discover(*roots):
                     path = Path(folder) / name
                     if is_hub(path):
                         found[HUB].append(str(path))
+    found[GAME] = list(dict.fromkeys(found[GAME]))
     return found
 
 
@@ -87,7 +115,8 @@ def version(path):
     cfg = configparser.ConfigParser(interpolation=None)
     try:
         cfg.read(Path(path).with_name("config.ini"), encoding="utf-8-sig")
-        return cfg.get("General", "game_version", fallback="?")
+        section = next((s for s in cfg.sections() if s.lower() == "general"), "General")
+        return cfg.get(section, "game_version", fallback="?")
     except (ValueError, configparser.Error):
         return "?"
 
