@@ -4,6 +4,32 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 15:09 — Full GE-Proton runtime comparison
+
+The [GE-Proton instructions](https://github.com/GloriousEggroll/proton-ge-custom#how-to-run-non-steam-games)
+recommend [umu](https://github.com/Open-Wine-Components/umu-launcher) for
+non-Steam use. Verified the published SHA-256 for the umu 1.4.4 zipapp.
+It downloaded and verified Steam Linux Runtime 4 build 4.0.20261209.273066
+and created a new prefix using GE-Proton11-20. Used a private home, an
+isolated 1920×1080 X display and the generic non-Steam entry point with
+game-specific scripts disabled. Kept the regular desktop profile running.
+
+The standalone D3D11 test reached feature level 11.0 on an RTX 4090 with
+the runner's DXVK 3.2.1 build. The runtime warned about the host's missing
+i386 loader and an optional NVIDIA updater file. The 64-bit test succeeded.
+At 15:08:06 direct Global launch exited with code 5. HoYoPlay recognized
+the existing installation using the earlier private test catalog. At
+15:08:41 Start Game reproduced the same 0xC0000355 and [4,643,0] failure.
+The game process exited while the launcher was showing Activating. Neither
+path displayed an account field. Closed the isolated helper session and
+confirmed the four previously tracked hashes were unchanged.
+
+This comparison rules out the partial Wine invocation as a sufficient
+explanation for the observed failure. No changes to the default runner,
+network configuration, graphics drivers or game files were requested by
+the test. The separate [UMU-Proton 11.0-2e Wine source](https://github.com/ValveSoftware/wine/tree/e60892cc2398b0a83c332a2078c7b85e47bdb42b)
+has no WDFLDR module in its tree. That build was not executed.
+
 ### 15:05 — Correlate the current game error without deleting previous logs
 
 The [AAGL SDK](https://github.com/an-anime-team/anime-launcher-sdk/blob/8c94f9048049aab1a98b84d340fb664c0dc1d750/src/games/genshin/game.rs#L513-L519)

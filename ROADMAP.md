@@ -187,3 +187,14 @@ alongside 0xC0000355 during direct startup. The login screen remains blocked.
 Under Xvfb all 45 tests passed. Fixtures cover delayed writes, stale files,
 incomplete or oversized records, symlinks, FIFOs and a failed child process
 with no Wine diagnostic. Both rebuilt packages passed the verification fixtures.
+
+## Stock GE-Proton via umu
+
+Hardware checks outside the production profile used umu 1.4.4, Steam Linux
+Runtime 4 and GE-Proton11-20. D3D11 device creation succeeded. Both direct
+and official Global starts stopped before login with 0xC0000355 and
+[4,643,0]. This was an isolated runtime comparison. YAAGL's selected
+runner and the user's desktop profile remain unchanged.
+
+The existing Xvfb suite covers the launcher and fixtures only. It does
+not exercise umu, prove game compatibility or confirm a login page.
