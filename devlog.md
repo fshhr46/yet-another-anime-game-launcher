@@ -4,6 +4,39 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 15:03 — AAGL issue history and a fresh win64 launch
+
+The authors closed [#711](https://github.com/an-anime-team/an-anime-game-launcher/issues/711)
+and [#712](https://github.com/an-anime-team/an-anime-game-launcher/issues/712)
+themselves, 43 seconds and 4 minutes 23 seconds after opening respectively.
+Neither timeline links a fixing commit. The [only follow-up on #711](https://github.com/an-anime-team/an-anime-game-launcher/issues/711#issuecomment-7868146613)
+came after closure and suggested a network cause. There are no comments
+on #712. The linked [#694](https://github.com/an-anime-team/an-anime-game-launcher/issues/694)
+describes a router restart on CN 7.1.0. [AAGL 3.19.9](https://github.com/an-anime-team/an-anime-game-launcher/releases/tag/3.19.9)
+and the [SDK comparison](https://github.com/an-anime-team/anime-launcher-sdk/compare/1.36.11...1.36.13)
+show no corresponding Global driver fix.
+
+Ordinary TLS handshakes succeeded from the host and container. An independent
+HTTP/3 handshake to the Global dispatch host timed out in both environments
+while the HTTP/3 control succeeded. These checks did not send application
+requests to dispatch, intercept game traffic or establish a causal link.
+WinHTTP successfully read public Global branch metadata in Wine.
+
+Tested the [SDK's win64 setting](https://github.com/an-anime-team/anime-launcher-sdk/blob/8c94f9048049aab1a98b84d340fb664c0dc1d750/src/games/genshin/game.rs)
+with an isolated GE-Proton11-20 Wine prefix. Extracted i386 dependencies
+from verified Ubuntu indices for this container only. The DXVK device
+test passed, yet HoYoPlay exited with c0000135. Wineboot had omitted
+three VKD3D imports required by WineD3D via the launcher's D3D9 dependency.
+Linking the matching bundled libraries for the session fixed startup.
+
+The clean launcher still showed Get Game despite the registered location.
+Reusing the previous test launcher's game catalog for this same mapped
+installation restored Start Game. No second game download was started.
+At 15:03:30 the official launch produced 0xC0000355 and [4,643,0] and
+returned to Start Game without a login screen. The game log changed
+slightly after Wine reported the failure. On exit the temporary links
+were gone. The same four game binary hashes matched again.
+
 ### 14:48 — Wait for registry persistence before discarding display recovery data
 
 The GE test removed the recovery file, but the private prefix still showed

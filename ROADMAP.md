@@ -164,3 +164,16 @@ second run confirmed cleanup of previously absent values after a temporary
 All 41 Xvfb tests passed, including simulated timeouts and recovery on retry.
 Both rebuilt packages passed verification of matching, corrupt and missing
 fixtures.
+
+## Traditional win64 and Proton template dependencies
+
+Real checks on a fresh win64 prefix covered the 32-bit command interpreter,
+WinHTTP Global metadata, standalone DXVK and the official launcher. Missing
+WineD3D imports prevented the initial HoYoPlay startup. Temporary VKD3D links
+fixed it. Reusing the previous test profile's official game catalog restored
+Start Game. The existing Global 7.3.0 client still exited with [4,643,0].
+Independent HTTP/3 handshake timeouts do not establish a cause.
+
+All 42 tests passed under Xvfb. Fixtures cover architecture-specific runner
+libraries, external symlinks, existing files, excluded DLLs and cleanup.
+The extracted DEB and AppImage passed all three verification fixtures.

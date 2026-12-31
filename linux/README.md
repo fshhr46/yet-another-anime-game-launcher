@@ -46,6 +46,11 @@ preserved. YAAGL removes its links when the session ends. No fonts are
 downloaded or installed system-wide. A forced termination can leave links
 behind. This fixed an embedded browser crash in one GE-Proton test prefix.
 
+If Wineboot omitted VKD3D libraries needed by WineD3D, the same session
+also links the runner's libvkd3d-1, libvkd3d-utils-1 and libvkd3d-shader-1
+DLLs from the matching system32 and syswow64 template directories.
+DXVK files are left alone. Selecting a trusted Wine runtime is essential.
+
 ## Configure and play
 
 Wine is not a security sandbox. Only launch executables you trust.

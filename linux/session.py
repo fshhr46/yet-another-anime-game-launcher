@@ -1,4 +1,4 @@
-"""Reversible display settings and launcher fonts in YAAGL's private Wine prefix."""
+"""Reversible display settings and launcher resources in YAAGL's private Wine prefix."""
 import fcntl
 import json
 import logging
@@ -15,30 +15,49 @@ FULL = "Screenmanager Is Fullscreen mode_h3981298716"
 HDR = "WINDOWS_HDR_ON_h3132281285"
 
 
+VKD3D_LIBRARIES = ("libvkd3d-1.dll", "libvkd3d-utils-1.dll", "libvkd3d-shader-1.dll")
+
+
+def launcher_files(share):
+    for folder in (share / "fonts", share / "wine/fonts"):
+        for source in folder.glob("*"):
+            if source.suffix.lower() in (".ttf", ".ttc"):
+                yield "Fonts", source
+    # Wineboot alone can omit WineD3D dependencies from a Proton prefix.
+    for directory in ("system32", "syswow64"):
+        for name in VKD3D_LIBRARIES:
+            yield directory, share / "default_pfx/drive_c/windows" / directory / name
+
+
 @contextmanager
-def launcher_fonts(prefix, wine):
-    """Expose a Proton-style runner's bundled fonts to HoYoPlay for this session."""
+def launcher_resources(prefix, wine):
+    """Expose missing HoYoPlay dependencies from the selected runner for one session."""
     share = Path(wine).parent.parent / "share"
-    fonts = prefix / "drive_c/windows/Fonts"
-    if (not (share / "default_pfx").is_dir() or not fonts.is_dir()
-            or fonts.resolve() != prefix.resolve() / "drive_c/windows/Fonts"):
+    if not (share / "default_pfx").is_dir():
         yield
         return
+    windows = prefix.resolve() / "drive_c/windows"
     created = {}
+    existing = {}
     try:
-        existing = {entry.name.casefold() for entry in fonts.iterdir()}
-        for folder in (share / "fonts", share / "wine/fonts"):
-            for source in folder.glob("*"):
-                name = source.name.casefold()
-                if name in existing or not name.endswith((".ttf", ".ttc")) or not source.is_file():
+        for directory, source in launcher_files(share):
+            folder = windows / directory
+            if not source.is_file() or not source.resolve().is_relative_to(share.resolve()):
+                continue
+            if directory not in existing:
+                if not folder.is_dir() or folder.resolve() != folder:
                     continue
-                target = fonts / source.name
-                try:
-                    target.symlink_to(source)
-                except FileExistsError:
-                    continue
-                created[target] = source
-                existing.add(name)
+                existing[directory] = {entry.name.casefold() for entry in folder.iterdir()}
+            name = source.name.casefold()
+            if name in existing[directory]:
+                continue
+            target = folder / source.name
+            try:
+                target.symlink_to(source)
+            except FileExistsError:
+                continue
+            created[target] = source
+            existing[directory].add(name)
         yield
     finally:
         for target, source in created.items():
@@ -46,7 +65,7 @@ def launcher_fonts(prefix, wine):
                 if target.is_symlink() and target.readlink() == source:
                     target.unlink()
             except OSError:
-                logging.warning("Could not remove temporary font link %s", target.name)
+                logging.warning("Could not remove temporary runner link %s", target.name)
 
 
 def display_settings(settings):

@@ -12,7 +12,7 @@ from contextlib import nullcontext
 from math import ceil
 from pathlib import Path, PureWindowsPath
 
-from session import launcher_fonts, session, wait_for_wine
+from session import launcher_resources, session, wait_for_wine
 from runtime import DATA, HOME, PREFIX, environment
 
 GAME = "GenshinImpact.exe"
@@ -311,7 +311,7 @@ def launch(action, settings):
                 wait_for_wine(env, timeout=15)
             except subprocess.TimeoutExpired:
                 logging.warning("Wine services still active. Startup logs may be incomplete.")
-        with launcher_fonts(PREFIX, wine) if action == "hub" else nullcontext():
+        with launcher_resources(PREFIX, wine) if action == "hub" else nullcontext():
             run_process(action, settings, cmd, env, cwd)
 
 

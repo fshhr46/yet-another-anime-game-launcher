@@ -38,7 +38,7 @@ class Session(unittest.TestCase):
         for name in ("fonts/arial.ttf", "fonts/msyhbd.ttf", "wine/fonts/symbol.ttf", "fonts/test.dll"):
             (share / name).touch()
         with self.assertRaises(InterruptedError):
-            with s.launcher_fonts(self.data, self.data / "runner/bin/wine"):
+            with s.launcher_resources(self.data, self.data / "runner/bin/wine"):
                 self.assertEqual(len(list(fonts.iterdir())), 3)
                 self.assertTrue((fonts / "msyhbd.ttf").samefile(share / "fonts/msyhbd.ttf"))
                 (fonts / "symbol.ttf").unlink()
@@ -50,7 +50,7 @@ class Session(unittest.TestCase):
 
         fonts.rename(fonts.with_name("elsewhere"))
         fonts.symlink_to(fonts.with_name("elsewhere"))
-        with s.launcher_fonts(self.data, self.data / "runner/bin/wine"):
+        with s.launcher_resources(self.data, self.data / "runner/bin/wine"):
             self.assertFalse((fonts / "msyhbd.ttf").is_symlink())
 
     def test_exception_restores_original_and_missing_values(self):
@@ -61,6 +61,33 @@ class Session(unittest.TestCase):
                 raise InterruptedError
         self.assertEqual(self.values, before)
         self.assertFalse(self.journal.exists())
+
+    def test_bundled_graphics_dependencies_match_architecture(self):
+        wine = self.data / "runner/bin/wine"
+        template = wine.parent.parent / "share/default_pfx/drive_c/windows"
+        windows = self.data / "drive_c/windows"
+        for directory in ("system32", "syswow64"):
+            (windows / directory).mkdir(parents=True)
+            (template / directory).mkdir(parents=True)
+            for name in (*s.VKD3D_LIBRARIES, "dxgi.dll", "other.dll"):
+                (template / directory / name).write_text(directory)
+        original = windows / "system32/LIBVKD3D-1.DLL"
+        original.write_text("installed")
+        outside = self.data / "outside"
+        outside.touch()
+        link = template / "syswow64/libvkd3d-shader-1.dll"
+        link.unlink()
+        link.symlink_to(outside)
+        with s.launcher_resources(self.data, wine):
+            for directory in ("system32", "syswow64"):
+                folder = windows / directory
+                self.assertEqual((folder / "libvkd3d-utils-1.dll").read_text(), directory)
+                self.assertFalse((folder / "dxgi.dll").exists())
+                self.assertFalse((folder / "other.dll").exists())
+            self.assertFalse((windows / "system32/libvkd3d-1.dll").exists())
+            self.assertFalse((windows / "syswow64/libvkd3d-shader-1.dll").exists())
+        self.assertEqual(list(windows.glob("*/*")), [original])
+        self.assertEqual(original.read_text(), "installed")
 
     def test_recovery_and_lock(self):
         self.journal.write_text(json.dumps({s.WIDTH: 2560}))
