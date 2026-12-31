@@ -25,7 +25,9 @@ class Game(unittest.TestCase):
         self.assertEqual(game.discover(self.root)[game.GAME], [str(self.exe)])
         self.assertEqual(game.version(self.exe), "5.1.0")
 
-    def test_launch(self):
+    @patch("session.Registry")
+    def test_launch(self, registry):
+        registry.return_value.read.return_value = None
         game.launch("game", dict(wine="/bin/echo", game=str(self.exe), size="3840x2160"))
         self.assertIn("-screen-width 3840", (self.root / "wine.log").read_text())
         self.assertEqual(self.exe.read_bytes(), b"unchanged")
@@ -57,3 +59,15 @@ class Game(unittest.TestCase):
         self.assertFalse(game.protection_driver_failed(log))
         log.write_text("WDFLDR.SYS not found\nHoYoKProtect.sys")
         self.assertFalse(game.protection_driver_failed(log))
+
+    def test_frame_cap_and_wine_wait(self):
+        dll = self.root / "drive_c/windows/system32/d3d11.dll"
+        dll.parent.mkdir(parents=True)
+        dll.touch()
+        (self.root / ".yaagl-dxvk").touch()
+        with patch("game.PREFIX", self.root), patch("game.subprocess.run") as run, \
+                patch("game.wait_for_wine") as wait:
+            game.launch("game", dict(wine="/bin/true", game=str(self.exe), dxvk=True, fps="60"))
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["DXVK_FRAME_RATE"], "60")
+            wait.assert_called_once_with(env)

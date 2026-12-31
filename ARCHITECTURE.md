@@ -16,3 +16,13 @@ inventory, diagnostics, settings and process launch. A future Solid adapter
 could expose these operations through a typed local sidecar. The macOS
 build and channel definitions remain unchanged. HoYoPlay owns account access,
 downloads, resume, file validation and updates. America is selected in-game.
+
+## Global launch lifecycle
+
+linux/game.py handles command construction, process status and Wine shutdown.
+linux/session.py implements reversible preparation and teardown for display
+settings in the private prefix. It uses a per-prefix lock and records previous
+values before applying changes. Wine registry operations are limited to the
+Global client's four display values. DXVK receives a process-local FPS limit.
+The macOS modules remain independent. The Linux launcher does not replace
+game files, change the client identity or interfere with protection services.

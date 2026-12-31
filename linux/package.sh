@@ -6,7 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/YAAGL.AppDir"
 mkdir -p "$app/usr/"{bin,lib/yaagl,share/{applications,pixmaps}}
-cp launch.sh yaagl.py game.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
+cp launch.sh yaagl.py game.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
 cp yaagl.desktop "$app/usr/share/applications/"
 cp ../src/icons/appIcon.png "$app/usr/share/pixmaps/yaagl.png"
 cat > "$app/usr/bin/yaagl" <<'EOF'

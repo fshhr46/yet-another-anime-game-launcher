@@ -86,3 +86,17 @@ In a Global 7.3.0 test on Wine 11, the game exited before its first screen.
 If diagnostics reports that HoYoKProtect.sys cannot load WDFLDR.SYS, stop
 there. A working Vulkan or DXVK setup does not resolve this driver failure.
 Use a platform supported by the publisher. YAAGL does not implement a bypass.
+
+### Display settings and recovery
+
+Selecting a resolution temporarily sets the Global client's display dimensions
+and fullscreen mode in the private Wine registry. The optional HDR checkbox
+requests HDR for this session. Hardware and desktop HDR support are still
+required. The DXVK FPS limit affects only the game process.
+
+YAAGL locks its prefix while a launch is in progress. Close other applications
+using this prefix to let Wine finish. On game exit, YAAGL restores previous
+display values and removes settings that did not exist before launch.
+If interrupted, it retries restoration from display-backup.json before the
+next launch. Keep that file with its prefix. The two most recent process
+logs are wine.log and wine.previous.log.

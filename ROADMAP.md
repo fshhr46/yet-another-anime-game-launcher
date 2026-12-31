@@ -46,3 +46,11 @@ YAAGL started the existing unmodified Global executable, which exited with
 code 5 before showing the game. Wine reported a missing WDFLDR.SYS dependency
 for HoYoKProtect.sys. Game startup is blocked on protection driver support.
 No login or gameplay was attempted. Do not replace or disable protection.
+
+The Linux session lifecycle now applies resolution, fullscreen mode and HDR
+in the private Wine registry, limits DXVK FPS on request and waits for the
+runner's wineserver when available. A real Wine 11 test verified all four
+values during a simulated interruption and confirmed their restoration.
+The official HoYoPlay installer window opened through the backend and was
+closed without accepting terms or changing the game. The protection driver
+failure remains unresolved. No HDR display output or gameplay was verified.

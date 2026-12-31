@@ -47,7 +47,7 @@ class Launcher:
         if not isinstance(saved, dict):
             saved = {}
         defaults = dict(wine=next(iter(rt.runners()), ""), game="", hub="", gpu="",
-                        icd="", size="", fullscreen=True, dxvk=False,
+                        icd="", size="", fullscreen=True, dxvk=False, hdr=False, fps="",
                         zh=os.getenv("LANG", "").startswith("zh"))
         self.values = {k: (tk.BooleanVar if isinstance(v, bool) else tk.StringVar)(
             value=saved.get(k, v)) for k, v in defaults.items()}
@@ -80,7 +80,7 @@ class Launcher:
                 self.results.put((fn(*args), None))
             except Exception:
                 self.results.put((None, sys.exc_info()))
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, daemon=False).start()
 
     def refresh(self):
         self.run(self.scan, self.values["icd"].get())
@@ -174,8 +174,13 @@ class Launcher:
                 ttk.Button(panel, text=tr("Browse", "浏览"), command=lambda k=key:
                            self.choose(k)).grid(row=row, column=2, padx=(10, 0))
         self.fields["size"]["values"] = ["", "1920x1080", "2560x1440", "3840x2160"]
-        for i, (key, label) in enumerate([("dxvk", "DXVK"), ("fullscreen", tr("Fullscreen", "全屏"))]):
-            ttk.Checkbutton(panel, text=label, variable=self.values[key]).grid(row=8, column=i, sticky="w")
+        options = ttk.Frame(panel)
+        options.grid(row=8, columnspan=3, sticky="w", pady=6)
+        for key, label in [("dxvk", "DXVK"), ("fullscreen", tr("Fullscreen", "全屏")), ("hdr", "HDR")]:
+            ttk.Checkbutton(options, text=label, variable=self.values[key]).pack(side="left", padx=6)
+        ttk.Label(options, text=tr("DXVK FPS limit", "DXVK 帧率上限")).pack(side="left", padx=6)
+        ttk.Combobox(options, textvariable=self.values["fps"], width=6,
+                     values=["", "30", "60", "90", "120", "144"]).pack(side="left")
         script = Path(__file__).with_name("install-ge.sh")
         groups = [
             [(tr("Official site", "官网下载"), lambda: webbrowser.open("https://hoyoplay.hoyoverse.com/")),

@@ -6,6 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from session import session, wait_for_wine
 from runtime import DATA, HOME, PREFIX, environment
 
 GAME = "GenshinImpact.exe"
@@ -80,12 +81,28 @@ def launch(action, settings):
                 w, h = size.split("x")
                 cmd.extend(["-screen-width", w, "-screen-height", h])
             cmd.extend(["-screen-fullscreen", str(int(settings.get("fullscreen", True)))])
+    if play:
+        fps = str(settings.get("fps", "")).strip()
+        if dxvk and fps:
+            if not fps.isascii() or not fps.isdigit() or not 1 <= int(fps) <= 360:
+                raise ValueError("DXVK FPS must be between 1 and 360")
+            env["DXVK_FRAME_RATE"] = fps
+    with session(DATA, env, settings if play else {}):
+        run_process(action, settings, cmd, env, cwd)
+
+
+def run_process(action, settings, cmd, env, cwd):
+    play = action == "game"
     logging.info("Starting %s", action)
     log_path = DATA / "wine.log"
     try:
+        if log_path.exists():
+            log_path.replace(DATA / "wine.previous.log")
         with log_path.open("wb") as log:
-            subprocess.run(cmd, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
-                           check=True)
+            result = subprocess.run(cmd, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+        if play:
+            wait_for_wine(env)
+        result.check_returncode()
     except subprocess.CalledProcessError as exc:
         if play and protection_driver_failed(log_path):
             message = ("Wine 缺少 WDFLDR.SYS，无法加载官方保护驱动 HoYoKProtect.sys。"
