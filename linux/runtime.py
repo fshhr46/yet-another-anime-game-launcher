@@ -76,10 +76,10 @@ def inventory(icd=""):
     return devices, "\n".join(lines)
 
 
-def environment(wine, dxvk=False, gpu="", icd=""):
+def environment(wine, dxvk=False, gpu="", icd="", *, wow64=False):
     if not Path(wine).is_absolute() or not os.access(wine, os.X_OK):
         raise ValueError("Select an executable Wine runner")
-    env = dict(os.environ, WINEPREFIX=str(PREFIX), WINEARCH="win64", WINE=wine,
+    env = dict(os.environ, WINEPREFIX=str(PREFIX), WINEARCH="wow64" if wow64 else "win64", WINE=wine,
                PATH=str(Path(wine).parent) + os.pathsep + os.environ["PATH"])
     if icd:
         if not Path(icd).is_file():

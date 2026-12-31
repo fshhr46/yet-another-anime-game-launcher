@@ -4,6 +4,28 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 13:18 — Launch through official HoYoPlay on Wine 12.0-rc3
+
+YAAGL now passes the profile's optional WoW64 selection directly to Wine.
+The existing win64 default remains available for older runners. The Wine-GE
+installer now uses the same runners directory as profile discovery.
+
+The **Install / Update** action and `--hoyoplay` previously skipped temporary
+display settings. They now share the game's session handling. Tested the
+official launcher in a separate X display with a private Wine 12.0-rc3 prefix,
+the installed HoYoPlay files and the existing Global 7.3.0 game directory.
+Both Windows command interpreters and the DXVK D3D11 device test ran without
+the previous wrapper. The official UI showed **Start Game**. The registry
+contained 1920, 1080 and fullscreen 0. At 13:18:43 the game reported
+4,1114,0. Wine logged missing WDFLDR.SYS for HoYoKProtect.sys and c0000142.
+No game window or login screen appeared. After exiting the test launcher
+and waiting for Wine to stop, all three temporary values were gone.
+The original HoYoPlay session stayed open.
+
+Also reproduced a DEB build failure under umask 077. Set predictable build
+permissions inside the private staging directory. Both packages now build
+under this restrictive caller setting.
+
 ### 12:57 — macOS follow-up and isolated Wine 12.0-rc3 test
 
 The [follow-up on #786](https://github.com/yaagl/yet-another-anime-game-launcher/issues/786#issuecomment-7095962136)

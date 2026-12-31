@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 mkdir -p out
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# Keep the temporary root private and set normal permissions inside the packages.
+umask 022
 app="$tmp/YAAGL.AppDir"
 mkdir -p "$app/usr/"{bin,lib/yaagl,share/{applications,pixmaps}}
 cp launch.sh yaagl.py game.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"

@@ -154,9 +154,10 @@ class LaunchMonitor:
 def launch(action, settings):
     wine = settings["wine"]
     play = action == "game"
-    dxvk = action in ("game", "hub") and settings.get("dxvk", False)
+    game_session = action in ("game", "hub")
+    dxvk = game_session and settings.get("dxvk", False)
     env = environment(wine, dxvk, settings.get("gpu", "") if dxvk else "",
-                      settings.get("icd", ""))
+                      settings.get("icd", ""), wow64=settings.get("wow64", False))
     DATA.mkdir(parents=True, exist_ok=True)
     if action == "dxvk":
         env.pop("WINEDLLOVERRIDES")
@@ -179,11 +180,11 @@ def launch(action, settings):
         if action == "hub":
             # Keep CEF software rendering separate from the game's DXVK selection.
             cmd.append("--disable-gpu")
+        size = settings.get("size")
+        if game_session and size and not re.fullmatch(r"\d{3,5}x\d{3,5}", size):
+            raise ValueError("Expected WIDTHxHEIGHT")
         if play:
-            size = settings.get("size")
             if size:
-                if not re.fullmatch(r"\d{3,5}x\d{3,5}", size):
-                    raise ValueError("Expected WIDTHxHEIGHT")
                 w, h = size.split("x")
                 cmd.extend(["-screen-width", w, "-screen-height", h])
             cmd.extend(["-screen-fullscreen", str(int(settings.get("fullscreen", True)))])
@@ -193,8 +194,8 @@ def launch(action, settings):
             if not fps.isascii() or not fps.isdigit() or not 1 <= int(fps) <= 360:
                 raise ValueError("DXVK FPS must be between 1 and 360")
             env["DXVK_FRAME_RATE"] = fps
-    with session(DATA, env, settings if play else {}):
-        if play and (settings.get("size") or settings.get("hdr")):
+    with session(DATA, env, settings if game_session else {}):
+        if game_session and (settings.get("size") or settings.get("hdr")):
             # Registry helpers start Wine services with suppressed logging.
             # Let them exit so new services inherit the game's log instead.
             try:

@@ -96,3 +96,17 @@ display setup restored the missing service diagnostics in the actual log.
 
 The Xvfb suite passed 23 tests including a simulated busy prefix and display
 rollback. Diagnostics ran from both extracted Linux packages.
+
+## Official WoW64 session
+
+On hardware, WineHQ 12.0-rc3 ran both Windows command interpreters and the
+DXVK smoke test without a wrapper. HoYoPlay recognized Global 7.3.0 on an
+isolated X display. The Start Game action again failed before login. Temporary
+1080p windowed registry values were verified during the session and restored
+on exit. The actual game window size remains unverified.
+
+The Xvfb suite passed 25 tests, including WoW64 persistence and HoYoPlay
+display setup and recovery. A cached archive stood in for a network download
+when checking Wine-GE installation and discovery in a custom profile.
+AppImage and DEB built under umask 077. Both extracted launchers handled
+matching, corrupted and missing installation fixtures as expected.

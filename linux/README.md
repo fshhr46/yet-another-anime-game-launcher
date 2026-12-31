@@ -45,7 +45,11 @@ Wine is not a security sandbox. Only launch executables you trust.
 
 1. Choose a trusted system Wine executable or install the pinned Wine-GE
    release (curl, xz, tar and SHA-512 verification). Traditional Wine builds
-   need i386 libraries too. The prefix is under
+   need i386 libraries too. For a Wine build supporting the new WoW64 mode,
+   **New WoW64** selects `WINEARCH=wow64` for that profile. This allowed
+   WineHQ 12.0-rc3 to run both 32-bit and 64-bit Windows programs on a
+   64-bit Ubuntu installation without the i386 loader. Leave this option
+   off for the bundled installer’s Wine-GE 8-26. The prefix is under
    `$XDG_DATA_HOME/yaagl/prefix` (default `~/.local/share/yaagl/prefix`).
 2. Check Diagnostics. Use vulkan-tools and an NVIDIA Vulkan ICD matching the
    driver. Leave ICD blank for loader defaults. Rescan after changes.
@@ -106,12 +110,14 @@ Use a platform supported by the publisher. YAAGL does not implement a bypass.
 ### Display settings and recovery
 
 Selecting a resolution temporarily sets the Global client's display dimensions
-and fullscreen mode in the private Wine registry. The optional HDR checkbox
+and fullscreen mode in the private Wine registry for **Play**, **Install / Update**
+and `--hoyoplay`. The HoYoPlay window itself keeps its normal size. The optional HDR checkbox
 requests HDR for this session. Hardware and desktop HDR support are still
 required. The DXVK FPS limit applies to launched DXVK processes.
 
 YAAGL locks its prefix while a launch is in progress. Close other applications
-using this prefix to let Wine finish. On game exit, YAAGL restores previous
+using this prefix to let Wine finish. Exit HoYoPlay fully instead of minimizing
+it to the tray. When the Wine session ends, YAAGL restores previous
 display values and removes settings that did not exist before launch.
 If interrupted, it retries restoration from display-backup.json before the
 next launch. Keep that file with its prefix. The two most recent process

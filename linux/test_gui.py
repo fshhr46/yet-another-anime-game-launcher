@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import time
@@ -19,6 +20,8 @@ class GUI(unittest.TestCase):
                     yaagl.game.GAME: [], yaagl.game.HUB: []})):
             app = yaagl.Launcher(root)
             app.values["zh"].set(False)
+            self.assertFalse(app.values["wow64"].get())
+            app.values["wow64"].set(True)
             for zh in (True, False):
                 app.language.invoke()
                 self.assertEqual(app.values["zh"].get(), zh)
@@ -29,7 +32,7 @@ class GUI(unittest.TestCase):
                     time.sleep(.02)
                 self.assertFalse(app.busy)
                 self.assertIn("America", app.version.get())
-                self.assertTrue(yaagl.CONFIG.exists())
+                self.assertTrue(json.loads(yaagl.CONFIG.read_text())["wow64"])
 
     def test_live_log_while_hub_is_open(self):
         root = yaagl.tk.Tk()

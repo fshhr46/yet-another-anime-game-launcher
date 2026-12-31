@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-root="${XDG_DATA_HOME:-$HOME/.local/share}/yaagl/runners"
+root="${YAAGL_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/yaagl}/runners"
 mkdir -p "$root"
 dir=$(mktemp -d "$root/.download.XXXXXX")
 trap 'rm -rf "$dir"' EXIT

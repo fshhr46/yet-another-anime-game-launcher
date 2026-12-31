@@ -16,6 +16,12 @@ class Runtime(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.environment("/bin/true", True, "0")
 
+    def test_wow64_is_profile_opt_in(self):
+        with patch.dict(os.environ, WINEARCH="win32"):
+            self.assertEqual(r.environment("/bin/true")["WINEARCH"], "win64")
+            self.assertEqual(r.environment("/bin/true", wow64=True)["WINEARCH"], "wow64")
+            self.assertEqual(os.environ["WINEARCH"], "win32")
+
     @patch("runtime.probe")
     def test_twins(self, probe):
         probe.side_effect = ["580", "".join(

@@ -155,6 +155,24 @@ class Game(unittest.TestCase):
             self.assertEqual(env["DXVK_FRAME_RATE"], "30")
             self.assertEqual(cwd, hub.parent)
 
+    def test_hub_applies_and_restores_game_display_in_wow64(self):
+        hub = self.root / game.HUB
+        hub.touch()
+        settings = dict(wine="/bin/true", hub=str(hub), wow64=True,
+                        size="1920x1080", fullscreen=False)
+        with patch("session.Registry") as registry, patch("game.wait_for_wine"), \
+                patch("game.run_process") as run:
+            registry.return_value.read.return_value = None
+            game.launch("hub", settings)
+            _, _, cmd, env, _ = run.call_args.args
+            self.assertEqual(cmd, ["/bin/true", str(hub), "--disable-gpu"])
+            self.assertEqual(env["WINEARCH"], "wow64")
+            self.assertEqual([call.args[1] for call in registry.return_value.write.call_args_list],
+                             [1920, 1080, 0, None, None, None])
+            with self.assertRaisesRegex(ValueError, "WIDTHxHEIGHT"):
+                game.launch("hub", dict(settings, size="1920x"))
+            run.assert_called_once()
+
     def test_live_errors_ignore_history_and_survive_rotation(self):
         log = self.root / "wine.log"
         missing = b"Library WDFLDR.SYS (needed by HoYoKProtect.sys) not found\n"

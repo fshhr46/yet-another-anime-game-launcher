@@ -47,7 +47,7 @@ class Launcher:
         if not isinstance(saved, dict):
             saved = {}
         defaults = dict(wine=next(iter(rt.runners()), ""), game="", hub="", gpu="",
-                        icd="", size="", fullscreen=True, dxvk=False, hdr=False, fps="",
+                        icd="", size="", fullscreen=True, dxvk=False, hdr=False, fps="", wow64=False,
                         zh=os.getenv("LANG", "").startswith("zh"))
         self.values = {k: (tk.BooleanVar if isinstance(v, bool) else tk.StringVar)(
             value=saved.get(k, v)) for k, v in defaults.items()}
@@ -206,7 +206,8 @@ class Launcher:
         self.fields["size"]["values"] = ["", "1920x1080", "2560x1440", "3840x2160"]
         options = ttk.Frame(panel)
         options.grid(row=8, columnspan=3, sticky="w", pady=6)
-        for key, label in [("dxvk", "DXVK"), ("fullscreen", tr("Fullscreen", "全屏")), ("hdr", "HDR")]:
+        for key, label in [("wow64", tr("New WoW64", "新版 WoW64")), ("dxvk", "DXVK"),
+                           ("fullscreen", tr("Fullscreen", "全屏")), ("hdr", "HDR")]:
             ttk.Checkbutton(options, text=label, variable=self.values[key]).pack(side="left", padx=6)
         ttk.Label(options, text=tr("DXVK FPS limit", "DXVK 帧率上限")).pack(side="left", padx=6)
         ttk.Combobox(options, textvariable=self.values["fps"], width=6,
