@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 from pathlib import Path, PureWindowsPath
 
 from session import session, wait_for_wine
@@ -45,9 +46,42 @@ def manifest_entries(folder):
             raise ValueError(f"Empty manifest: {manifest.name}")
 
 
-def verify_files(folder):
+class Verification:
+    """A read-only job with a progress snapshot for the UI thread."""
+
+    def __init__(self):
+        self.cancel = threading.Event()
+        self.progress = (0, 0, 0, 0)
+
+    def run(self, folder):
+        checked = problems = 0
+        for name, problem in verify_files(folder, self):
+            checked += 1
+            if problem:
+                problems += 1
+                logging.warning("Package verification: %s (%s)", name, problem)
+        return checked, problems
+
+
+def verify_files(folder, job=None):
     """Yield (relative name, problem) for each entry in local package manifests."""
-    for path, name, size, md5 in manifest_entries(folder):
+    entries = manifest_entries(folder)
+    if job:
+        pending = []
+        total = 0
+        for entry in entries:
+            if job.cancel.is_set():
+                return
+            pending.append(entry)
+            total += entry[2]
+        entries = pending
+        processed = 0
+        job.progress = (0, len(entries), 0, total)
+    for index, (path, name, size, md5) in enumerate(entries):
+        if job and job.cancel.is_set():
+            return
+        if job and path.resolve() != path:
+            raise ValueError("A file path changed during verification")
         if not path.is_file():
             yield name, "missing"
         elif path.stat().st_size != size:
@@ -56,8 +90,15 @@ def verify_files(folder):
             digest = hashlib.md5(usedforsecurity=False)
             with path.open("rb") as stream:
                 for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    if job and job.cancel.is_set():
+                        return
                     digest.update(block)
+                    if job:
+                        job.progress = (index, len(entries), processed + stream.tell(), total)
             yield name, "" if digest.hexdigest() == md5 else "MD5 mismatch"
+        if job:
+            processed += size
+            job.progress = (index + 1, len(entries), processed, total)
 
 
 def is_hub(path):

@@ -77,6 +77,20 @@ class Game(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(game.verify_files(self.exe.parent))
 
+    def test_progress_and_cancel_between_entries(self):
+        self.exe.with_name("pkg_version").write_text(
+            self.entry(game.GAME) + "\n" + self.entry("missing.bin"))
+        job = game.Verification()
+        stream = game.verify_files(self.exe.parent, job)
+        self.assertEqual(next(stream), (game.GAME, ""))
+        job.cancel.set()
+        self.assertEqual(list(stream), [])
+        self.assertEqual(job.progress, (1, 2, 9, 18))
+        job = game.Verification()
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(job.run(self.exe.parent), (2, 1))
+        self.assertEqual(job.progress, (2, 2, 18, 18))
+
     @patch("session.Registry")
     def test_launch(self, registry):
         registry.return_value.read.return_value = None

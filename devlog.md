@@ -4,6 +4,19 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 14:29 — Cancellable file verification in the desktop launcher
+
+Added read-only verification with byte progress, item counts and cancellation
+between 1 MiB reads. Errors direct the user to HoYoPlay for repair. Closing
+the window also requests cancellation. Only the worker reads the game files.
+
+A test window discovered the relocated installation with empty game and
+launcher fields. The GUI read all 8,733 entries and stopped after about
+500 MiB to exercise cancellation. This was a partial run. The earlier full
+MD5 comparison is recorded separately below. Reloaded only the YAAGL UI in
+the remote desktop. Existing settings were preserved and the official launcher
+kept its process. The live Chinese interface reported matching 7.3.0 versions.
+
 ### 14:26 — Global version checks and relocated game discovery
 
 Reviewed the macOS Sophon action selection and its pinned Swift dependency.

@@ -103,8 +103,13 @@ for actual transfers and resume in the official client.
 
 ### Read-only installation check
 
-While the game and updater are idle, pass the folder containing `pkg_version`
-to the launcher. This command also works without a display.
+While the game and updater are idle, select the game and click **Verify files**.
+The progress bar tracks the fraction of listed bytes processed. **Cancel check**
+stops the scan without changing any files. The summary reports how many
+entries differed. See the local launcher log for the affected relative paths.
+
+For a command-line check without a display, pass the folder containing
+`pkg_version` to the launcher.
 
 ```sh
 ./linux/launch.sh --verify "/path/to/Genshin Impact game"

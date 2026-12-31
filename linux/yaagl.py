@@ -44,6 +44,7 @@ class Launcher:
         self.busy = False
         self.release = None
         self.checking = False
+        self.verification = None
         try:
             saved = json.loads(CONFIG.read_text())
         except (OSError, ValueError):
@@ -122,6 +123,47 @@ class Launcher:
         self.run(releases.fetch_release)
         self.status.set(self.tr("Checking HoYoPlay Global…", "正在检查官方国际服版本…"))
 
+    def verify(self):
+        if self.verification:
+            self.verification.cancel.set()
+            self.status.set(self.tr("Stopping verification…", "正在停止校验…"))
+            return
+        if self.busy:
+            return
+        path = Path(self.values["game"].get())
+        if not path.is_absolute() or path.name.casefold() != game.GAME.casefold():
+            self.status.set(self.tr("Select GenshinImpact.exe first", "请先选择 GenshinImpact.exe"))
+            return
+        self.verification = game.Verification()
+        self.verification_controls()
+        self.run(self.verification.run, path.parent)
+        self.status.set(self.tr("Reading local manifests…", "正在读取本地文件清单…"))
+
+    def verification_controls(self):
+        if self.verification:
+            self.verify_button.configure(text=self.tr("Cancel check", "取消校验"))
+            self.progress.grid()
+            self.fields["game"].configure(state="disabled")
+        else:
+            self.verify_button.configure(text=self.tr("Verify files", "校验文件"))
+            self.progress.grid_remove()
+            self.progress["value"] = 0
+            self.fields["game"].configure(state="normal")
+
+    def update_progress(self):
+        done, count, processed, total = self.verification.progress
+        if count and not self.verification.cancel.is_set():
+            percent = 100 * (processed / total if total else done / count)
+            self.progress["value"] = percent
+            self.status.set(self.tr("Verifying files", "正在校验文件") +
+                            f" · {done:,} / {count:,} · {percent:.1f}%")
+
+    def close(self):
+        if self.verification:
+            self.verification.cancel.set()
+        self.save()
+        self.root.destroy()
+
     @staticmethod
     def scan(icd):
         devices, details = rt.inventory(icd)
@@ -131,10 +173,28 @@ class Launcher:
 
     def poll(self):
         self.root.after(100, self.poll)
+        if self.verification:
+            self.update_progress()
         if self.results.empty():
             return
         result, error = self.results.get()
         self.busy = False
+        if self.verification:
+            cancelled = self.verification.cancel.is_set()
+            self.verification = None
+            self.verification_controls()
+            if not error:
+                checked, problems = result
+                if cancelled:
+                    self.status.set(self.tr("Verification cancelled", "校验已取消"))
+                elif problems:
+                    self.status.set(self.tr(
+                        f"{problems:,} issues in {checked:,} files. Use HoYoPlay to repair.",
+                        f"已校验 {checked:,} 项，发现 {problems:,} 项异常。请在 HoYoPlay 中修复。"))
+                else:
+                    self.status.set(self.tr(f"All {checked:,} entries match local manifests.",
+                                            f"全部 {checked:,} 项与本地清单一致。"))
+                return
         if self.checking:
             self.checking = False
             if error and isinstance(error[1], (HTTPException, OSError, ValueError)):
@@ -177,6 +237,8 @@ class Launcher:
         messagebox.showinfo("YAAGL", "\n".join(filter(None, (self.failure.get(), self.diagnostics))))
 
     def choose(self, key):
+        if key == "game" and self.verification:
+            return
         path = filedialog.askopenfilename()
         if path:
             self.values[key].set(path)
@@ -255,11 +317,17 @@ class Launcher:
         for row, actions in enumerate(groups, 9):
             bar = ttk.Frame(panel)
             bar.grid(row=row, columnspan=3, sticky="ew", pady=7)
+            if row == 9:
+                self.verify_button = ttk.Button(bar, command=self.verify)
+                self.verify_button.pack(side="left", expand=True, fill="x")
             for title, fn in actions:
                 ttk.Button(bar, text=title, command=fn).pack(side="left", expand=True, fill="x")
         ttk.Label(panel, textvariable=self.status).grid(row=11, columnspan=3, sticky="w")
         ttk.Label(panel, textvariable=self.failure, foreground="#b63222",
                   wraplength=580).grid(row=12, columnspan=3, sticky="w")
+        self.progress = ttk.Progressbar(panel, maximum=100)
+        self.progress.grid(row=13, columnspan=3, sticky="ew", pady=6)
+        self.verification_controls()
         self.update_failure()
         self.update_version()
         self.fields["game"].bind("<<ComboboxSelected>>", self.update_version)
@@ -349,7 +417,7 @@ def main():
         return
     root = tk.Tk()
     app = Launcher(root)
-    root.protocol("WM_DELETE_WINDOW", lambda: (app.save(), root.destroy()))
+    root.protocol("WM_DELETE_WINDOW", app.close)
     root.mainloop()
 
 

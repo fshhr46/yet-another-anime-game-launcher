@@ -120,3 +120,14 @@ client both reported 7.3.0 with no preload. The CLI reported a version match.
 Thirty tests passed under Xvfb. Simulations covered malformed metadata,
 different regions, numeric ordering, incremental updates, preloads, network
 failure, mapped drives and bilingual display. No update or login was attempted.
+
+## Interactive integrity check
+
+Real checks covered the live Global query in both extracted packages, a
+Chinese remote desktop version check, and a partial scan of the existing
+installation cancelled after about 500 MiB. HoYoPlay stayed open separately.
+
+All 32 tests passed under Xvfb. Fixtures covered progress accounting,
+cancellation, mismatches and read-only behavior. Both package entry points
+passed the good, corrupt and absent file checks. Live update transfers,
+game login and playable output remain unverified.

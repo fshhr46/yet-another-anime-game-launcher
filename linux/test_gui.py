@@ -65,6 +65,36 @@ class GUI(unittest.TestCase):
                 self.assertIn("America", app.version.get())
                 self.assertTrue(json.loads(yaagl.CONFIG.read_text())["wow64"])
 
+    def test_verify_and_cancel(self):
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                yaagl, "CONFIG", Path(tmp) / "settings.json"), patch.object(
+                yaagl.Launcher, "refresh"):
+            exe = Path(tmp) / yaagl.game.GAME
+            exe.write_bytes(b"abc")
+            exe.with_name("pkg_version").write_text(json.dumps({
+                "remoteName": exe.name, "fileSize": 3, "md5": "900150983cd24fb0d6963f7d28e17f72"}))
+            app = yaagl.Launcher(root)
+            app.values["zh"].set(False)
+            app.values["game"].set(str(exe))
+            app.verify_button.invoke()
+            self.assertTrue(app.fields["game"].instate(["disabled"]))
+            app.verify_button.invoke()
+            self.wait_for_worker(root, app)
+            self.assertIn("cancelled", app.status.get())
+            self.assertFalse(app.fields["game"].instate(["disabled"]))
+            app.verify_button.invoke()
+            self.wait_for_worker(root, app)
+            self.assertIn("All 1", app.status.get())
+            exe.write_bytes(b"bad")
+            app.language.invoke()
+            with self.assertLogs(level="WARNING"):
+                app.verify_button.invoke()
+                self.wait_for_worker(root, app)
+            self.assertIn("1 项异常", app.status.get())
+            self.assertEqual(exe.read_bytes(), b"bad")
+
     def test_live_log_while_hub_is_open(self):
         root = yaagl.tk.Tk()
         self.addCleanup(root.destroy)
