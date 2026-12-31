@@ -198,3 +198,16 @@ runner and the user's desktop profile remain unchanged.
 
 The existing Xvfb suite covers the launcher and fixtures only. It does
 not exercise umu, prove game compatibility or confirm a login page.
+
+## Official repair check and original DW-Proton releases
+
+Real checks used private copy-on-write views of Global 7.3.0. HoYoPlay's
+Game Resources check reported that no repairs were required. GE-Proton
+still failed after verification. Original DW-Proton 11.0-17 and 11.0-20
+both created a D3D11 device on the RTX 4090 and ran HoYoPlay. Both loaded
+the two Wine framework modules, then reported 0xC0000355 and [4,643,0]
+on official and direct launch. Neither reached the game login screen.
+No game-specific scripts or third-party AAGL repack were tested.
+
+The Xvfb test suite covers launcher behavior using fixtures. The official
+resource check and runtime comparisons above were separate hardware checks.

@@ -4,6 +4,56 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 15:26 — DW-Proton 11.0-17 version comparison
+
+Verified Dawn Winery's published SHA-512 for the original
+[11.0-17 release](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-17).
+This version number also appears in AAGL's catalog, which distributes a
+different build. The [11.0-17 Wine source](https://dawn.wine/dawn-winery/wine-dwproton/src/commit/a45ed99f3b9898eaec1303458bf40d082a6565b7/dlls)
+and [11.0-20 Wine source](https://dawn.wine/dawn-winery/wine-dwproton/src/commit/635747b5530baa512d47221d31184854b619faa8/dlls)
+use identical Git blobs for wdfldr_main.c and wdf01000.sys/main.c.
+The [KMDF implementation](https://dawn.wine/dawn-winery/wine-dwproton/commit/df96638ae125656cb19cf1920553fc0a21077216)
+is partial. This comparison cannot identify the exact failing driver operation.
+
+Using a fresh overlay and prefix, the D3D11 device test passed. At 15:25:58
+the official launch and at 15:26:16 the direct launch both produced
+0xC0000355 and [4,643,0]. Direct launch exited with code 5. No account
+fields appeared. Both DW-Proton versions were tested with game-specific
+scripts disabled. The results do not identify why another user's launch
+succeeded. After shutdown the original desktop launcher was still running.
+The four previously tracked hashes and original game error log were unchanged.
+
+### 15:23 — DW-Proton 11.0-20 and the official resource check
+
+The [AAGL catalog](https://github.com/an-anime-team/components/blob/5b4b5d0a78608c73252e6213b3a6df6e1e057673/wine/wine-dwproton.json)
+lists a third-party Wine build based on DW-Proton 11.0-17. The
+[packaging source](https://github.com/NelloKudo/spritz-wine/tree/af4778bb196d98e7dde902b8a06bd143b0e7349b)
+includes additional game-specific launch behavior. This test used original
+Dawn Winery builds with game-specific scripts disabled. It does not reproduce
+all AAGL presets. [Nadare](https://nadare.app/games/genshin-impact/) reports
+playing past the title screen, but does not pin a matching environment for
+that result. [AAGL #712](https://github.com/an-anime-team/an-anime-game-launcher/issues/712)
+also reports a failed launch with DW-Proton.
+
+A [report in DW-Proton #111](https://dawn.wine/dawn-winery/dwproton/issues/111#issuecomment-2178)
+suggested using the official launcher's repair function. The issue concerns
+the Chinese client. Tested the Global installation with HoYoPlay's Game
+Resources check under GE-Proton. A private mount namespace exposed a
+read-only lower directory and a disposable writable overlay to the test
+launcher. Checked the live process's mount before starting. HoYoPlay
+reported complete resources and no repairs needed. Only a byte-identical
+config.ini existed in the overlay before launch. At 15:22:55 Start Game
+still produced 0xC0000355 and [4,643,0].
+
+Verified the published SHA-512 for [DW-Proton 11.0-20](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-20).
+Used a separate prefix, private overlay, umu 1.4.4 and Steam Linux Runtime 4.
+The D3D11 test reached feature level 11.0 on an RTX 4090. HoYoPlay launched
+the installed game at 15:23:24. Direct launch requested 1920×1080 windowed
+at 15:23:42. Both logs show that Wine loaded WDFLDR.SYS and wdf01000.sys
+before HoYoProtect failed with 0xC0000355. Both produced fresh [4,643,0]
+status files in the overlay. Direct launch exited with code 5. Neither
+path reached login. Loading the framework files alone is insufficient.
+
 ### 15:09 — Full GE-Proton runtime comparison
 
 The [GE-Proton instructions](https://github.com/GloriousEggroll/proton-ge-custom#how-to-run-non-steam-games)
