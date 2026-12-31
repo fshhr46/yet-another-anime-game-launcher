@@ -1,9 +1,47 @@
 # YAAGL Linux preview
 
-On an Ubuntu 22.04 x86-64 desktop run `python3 linux/yaagl.py` or
-`python3 linux/yaagl.py --diagnose`. Requires Python 3.10+ with Tk,
-a desktop font covering the selected language and xdg-utils.
-Use a normal user account. Wine is not a security sandbox.
+## Start on Ubuntu 22.04
+
+Use the `linux-support` branch on x86-64. Run the following from the repository
+root as your desktop user. Check your Ubuntu package sources before installing
+missing dependencies. The commands below leave GPU drivers alone.
+
+```sh
+sudo apt install --no-install-recommends python3-tk fonts-wqy-zenhei xdg-utils curl xz-utils ca-certificates
+./linux/launch.sh --diagnose
+./linux/launch.sh
+```
+
+Diagnostics can run over SSH. The window needs an X11 or XWayland display.
+For a remote desktop, launch from a terminal in the graphical session.
+A desktop inside Docker has its own display and filesystem. A host checkout
+and host GPU libraries are only usable there if explicitly made available.
+Keep VNC private and use an authenticated tunnel for remote access.
+
+## Language and fonts
+
+Use **Language: 中文 (Chinese)** at the top right to switch languages.
+The selection persists in `settings.json`. If Chinese appears as boxes or
+literal Unicode escapes, check `fc-list :lang=zh`. The launcher prefers
+Ubuntu Python with Tk when available. Some Conda Tk builds lack Xft font
+rendering, even with a Chinese font installed.
+
+For a user-local fallback with Python linked to Tk 8.6, extract a trusted
+Ubuntu amd64 libtk8.6 package. Use a compatible package for your OS.
+The following commands assume a Chinese font is already available.
+
+```sh
+root=$(mktemp -d)
+(cd "$root" && apt download libtk8.6 && dpkg-deb -x libtk8.6*.deb .)
+YAAGL_TK_ROOT="$root" ./linux/launch.sh
+```
+
+This override uses the current Python and lasts for one invocation.
+The extracted directory must remain available while the launcher runs.
+
+## Configure and play
+
+Wine is not a security sandbox. Only launch executables you trust.
 
 1. Choose a trusted system Wine executable or install the pinned Wine-GE
    release (curl, xz, tar and SHA-512 verification). Traditional Wine builds
@@ -26,6 +64,13 @@ Use a normal user account. Wine is not a security sandbox.
 5. Logs opens the local data folder. Inspect launcher.log, wine.log (last
    process) and DXVK logs locally. Redact private data before sharing.
    No telemetry or automatic crash uploads are implemented.
+
+## Troubleshooting and packages
+
+If NVIDIA appears in `nvidia-smi` but Vulkan shows only `llvmpipe`, hardware
+rendering has not been established. Check `vulkaninfo --summary` (or
+`vulkaninfo` on older versions) before enabling DXVK. Avoid driver changes
+on machines with active GPU jobs.
 
 Run tests with `xvfb-run -a python3 -m unittest discover -s linux`.
 Build both artifacts with `bash linux/package.sh`. The script checks hashes

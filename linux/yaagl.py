@@ -6,10 +6,20 @@ import queue
 import subprocess
 import sys
 import threading
-import tkinter as tk
 import webbrowser
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+# Load an explicitly selected, ABI-compatible Tk before importing _tkinter.
+# Keep the library override local to this process, away from Wine children.
+if os.environ.get("YAAGL_TK_ROOT"):
+    import ctypes
+
+    tk_root = Path(os.environ["YAAGL_TK_ROOT"]).resolve()
+    os.environ["TK_LIBRARY"] = str(tk_root / "usr/share/tcltk/tk8.6")
+    ctypes.CDLL(str(tk_root / "usr/lib/x86_64-linux-gnu/libtk8.6.so"),
+                mode=ctypes.RTLD_GLOBAL)
+
+import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import game

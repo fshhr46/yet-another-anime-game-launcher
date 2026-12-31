@@ -1,5 +1,26 @@
 # Yet another anime game launcher (Yaagl)
 
+## Linux preview · Ubuntu 22.04 x86-64
+
+This fork adds a standalone English and Chinese launcher for Genshin Impact
+Global on the `linux-support` branch. Choose America in the game.
+The desktop UI and Wine process launch have been tested. Official installation,
+updates, NVIDIA rendering and gameplay still need end-to-end verification.
+
+From the repository root, use a desktop terminal with Python 3.10+ and Tk.
+
+```sh
+./linux/launch.sh --diagnose
+./linux/launch.sh
+```
+
+See the [Linux setup guide](linux/README.md) for prerequisites, Wine-GE,
+DXVK, Chinese fonts, remote desktops, tests and packaging. See the
+[architecture](ARCHITECTURE.md) and [validation status](ROADMAP.md) for scope.
+The Linux backend leaves the macOS build unchanged.
+
+## macOS
+
 ## Current Supported Game Version:
 ### GI: 5.3.0+ OS/CN
 ### HSR: 4.3.0+ OS/CN
@@ -7,9 +28,6 @@
 ### Petit Planet: 1.0.0+ OS/CN(alpha)
 
 #### Recommended macOS is 26.4+. Intel macs will no longer be supported in the future when macOS 28 drops.
-
-## For Linux users
-[Anime Games Launcher](https://github.com/an-anime-team/anime-games-launcher) is a universal linux launcher for anime games
 
 <!-- ## Policy
 

@@ -6,12 +6,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/YAAGL.AppDir"
 mkdir -p "$app/usr/"{bin,lib/yaagl,share/{applications,pixmaps}}
-cp yaagl.py game.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
+cp launch.sh yaagl.py game.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
 cp yaagl.desktop "$app/usr/share/applications/"
 cp ../src/icons/appIcon.png "$app/usr/share/pixmaps/yaagl.png"
 cat > "$app/usr/bin/yaagl" <<'EOF'
 #!/bin/sh
-exec python3 "$(dirname "$(readlink -f "$0")")/../lib/yaagl/yaagl.py" "$@"
+exec "$(dirname "$(readlink -f "$0")")/../lib/yaagl/launch.sh" "$@"
 EOF
 chmod 755 "$app/usr/bin/yaagl"
 mkdir "$app/DEBIAN"

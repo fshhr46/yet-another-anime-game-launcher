@@ -19,10 +19,18 @@ options pass offline tests with temporary files. No account or game used.
 The bilingual Tk window and language change passed under Xvfb (8 tests
 total). Local logs capture launcher exceptions and child exit failures.
 Controller detection relies on Linux input permissions and Wine passthrough.
-Physical controller input and a real desktop session remain untested.
+Physical controller input remains untested.
 
 AppImage and DEB built locally. Both extracted entry points ran diagnostics.
 GitHub Actions workflow added. Desktop menu integration after DEB installation
 is pending. The AppImage currently depends on host Python and Tk.
 The backend also launched Wine-GE's whoami.exe through its installer action
 inside a temporary prefix. This validates process execution only.
+
+Chinese rendering was confirmed in a live remote XWayland session using
+Xft-enabled Tk 8.6 and WenQuanYi Zen Hei. Both the default and overridden
+Tk paths passed the eight tests under Xvfb. Rebuilt AppImage and extracted
+DEB diagnostics passed with the override. Fonts remain external dependencies.
+
+Next, verify the matching NVIDIA userspace graphics libraries and Vulkan ICD
+in isolation, then test DXVK and the official installer before attempting login.
