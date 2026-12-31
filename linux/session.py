@@ -1,4 +1,4 @@
-"""Reversible Global display settings in YAAGL's private Wine prefix."""
+"""Reversible display settings and launcher fonts in YAAGL's private Wine prefix."""
 import fcntl
 import json
 import logging
@@ -13,6 +13,40 @@ WIDTH = "Screenmanager Resolution Width_h182942802"
 HEIGHT = "Screenmanager Resolution Height_h2627697771"
 FULL = "Screenmanager Is Fullscreen mode_h3981298716"
 HDR = "WINDOWS_HDR_ON_h3132281285"
+
+
+@contextmanager
+def launcher_fonts(prefix, wine):
+    """Expose a Proton-style runner's bundled fonts to HoYoPlay for this session."""
+    share = Path(wine).parent.parent / "share"
+    fonts = prefix / "drive_c/windows/Fonts"
+    if (not (share / "default_pfx").is_dir() or not fonts.is_dir()
+            or fonts.resolve() != prefix.resolve() / "drive_c/windows/Fonts"):
+        yield
+        return
+    created = {}
+    try:
+        existing = {entry.name.casefold() for entry in fonts.iterdir()}
+        for folder in (share / "fonts", share / "wine/fonts"):
+            for source in folder.glob("*"):
+                name = source.name.casefold()
+                if name in existing or not name.endswith((".ttf", ".ttc")) or not source.is_file():
+                    continue
+                target = fonts / source.name
+                try:
+                    target.symlink_to(source)
+                except FileExistsError:
+                    continue
+                created[target] = source
+                existing.add(name)
+        yield
+    finally:
+        for target, source in created.items():
+            try:
+                if target.is_symlink() and target.readlink() == source:
+                    target.unlink()
+            except OSError:
+                logging.warning("Could not remove temporary font link %s", target.name)
 
 
 def display_settings(settings):

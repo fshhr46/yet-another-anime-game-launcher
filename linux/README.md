@@ -39,6 +39,13 @@ YAAGL_TK_ROOT="$root" ./linux/launch.sh
 This override uses the current Python and lasts for one invocation.
 The extracted directory must remain available while the launcher runs.
 
+For HoYoPlay on a runner with a Proton-style `share/default_pfx`, YAAGL
+temporarily links missing TTF and TTC fonts from the selected runner into
+the existing private prefix's Windows Fonts directory. Existing names are
+preserved. YAAGL removes its links when the session ends. No fonts are
+downloaded or installed system-wide. A forced termination can leave links
+behind. This fixed an embedded browser crash in one GE-Proton test prefix.
+
 ## Configure and play
 
 Wine is not a security sandbox. Only launch executables you trust.
@@ -104,7 +111,9 @@ for actual transfers and resume in the official client.
 ### Read-only installation check
 
 While the game and updater are idle, select the game and click **Verify files**.
-The progress bar tracks the fraction of listed bytes processed. **Cancel check**
+The progress bar tracks the fraction of listed bytes processed. Average
+MiB/s counts only bytes actually read. The remaining time estimate starts
+after one second of scanning and excludes manifest loading. **Cancel check**
 stops the scan without changing any files. The summary reports how many
 entries differed. See the local launcher log for the affected relative paths.
 
@@ -124,9 +133,11 @@ the manifests, detect a missing optional manifest or verify Wine compatibility.
 
 ### Known launch limitation
 
-In a Global 7.3.0 test on Wine 11, the game exited before its first screen.
-If diagnostics reports that HoYoKProtect.sys cannot load WDFLDR.SYS, stop
-there. A working Vulkan or DXVK setup does not resolve this driver failure.
+Global 7.3.0 exited before login on Wine 11.23 and 12.0-rc3 with a missing
+WDFLDR.SYS dependency of HoYoKProtect.sys. In a separate test using the Wine
+build inside GE-Proton11-20, WDFLDR.SYS was present but HoYoProtect failed
+with 0xC0000355. The game reported [4,643,0]. Stop if the driver fails.
+A working Vulkan or DXVK setup does not resolve these driver failures.
 Use a platform supported by the publisher. YAAGL does not implement a bypass.
 
 ### Display settings and recovery
@@ -159,8 +170,13 @@ containing `prefix/` and `settings.json`. Use that same profile for the GUI,
 diagnostics and HoYoPlay. See the [development log](../devlog.md) for the
 tested environment and the remaining game startup error.
 
-While the desktop UI is open it watches new messages in the selected
-profile's wine.log. An error can appear before HoYoPlay exits. If it reports
-a generic HoYoProtect load failure, check the current log for details. The UI
-only names WDFLDR.SYS when Wine explicitly reports that missing dependency.
-No game logs are deleted.
+The desktop UI detects HoYoPlay and game processes in the selected prefix.
+**Show HoYoPlay** uses optional `wmctrl` to request focus for the matching
+X11 window. If the window is hidden in Wine's tray, double-click its icon.
+**Play** is disabled while either process is detected. A running process
+does not confirm a game window or a login screen.
+
+The UI shows the last driver error from the profile's wine.log inline.
+New failures can also trigger a brief notice after the game exits while
+HoYoPlay stays open. The UI only names WDFLDR.SYS when Wine explicitly
+reports the missing dependency. No game logs are deleted.

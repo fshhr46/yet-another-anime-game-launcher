@@ -4,6 +4,45 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 14:46 — Official launcher on GE-Proton's Wine and a second driver failure
+
+Verified the SHA-512 of [GE-Proton11-20](https://github.com/GloriousEggroll/proton-ge-custom/releases/tag/GE-Proton11-20).
+The bundled Wine needed a newer glibc than the Ubuntu 22.04 host provides.
+Used an isolated non-root Ubuntu 24.04 container with one RTX 4090, a private
+WoW64 prefix and the existing Global installation. Ran the bundled Wine
+directly, without Steam or a game-specific compatibility script. DXVK 2.7.1
+created a D3D11 device. The official branch query passed with certificate
+verification enabled. Direct launch failed twice, including after correcting
+the container's CA paths.
+
+HoYoPlay initially showed a blank window with an HYPHelper stack overflow.
+Switching graphics backends did not help. The prefix had registered fonts
+with absent files. Supplying missing runner fonts in both Fontconfig and
+the Windows Fonts directory restored the interface. Exposing them through
+Fontconfig alone reproduced the failure. Temporary links in Windows Fonts
+with the original Fontconfig setup restored the interface again. YAAGL now
+creates these links only for the official launcher on Proton-style runners.
+The test did not isolate a single required font.
+
+At 14:45:13 **Start Game** reproduced the direct launch result with the new
+code. Wine found WDFLDR.SYS but logged a HoYoProtect load failure with
+0xC0000355. The game recorded [4,643,0]. The live monitor reported the
+status while the official window still showed an activation in progress.
+The same codes appear in AAGL reports [#711](https://github.com/an-anime-team/an-anime-game-launcher/issues/711)
+and [#712](https://github.com/an-anime-team/an-anime-game-launcher/issues/712).
+The matching codes do not establish a network cause. No game login fields
+appeared. No credentials were entered. No protection settings were changed.
+
+The test session removed all ten temporary links and its display recovery
+file. SHA-256 checks of GenshinImpact.exe, HoYoKProtect.sys, mhypbase.dll
+and rtlbase.dll matched the pre-test values. The normal desktop still uses
+Wine 11.23. Reloaded only the YAAGL UI and verified that HoYoPlay kept its
+PID and the settings file remained identical.
+
+The UI now detects running applications in the same prefix, offers to
+show HoYoPlay, and reports new driver failures separately from historical
+ones. The verification UI measures read throughput and estimates time left.
+
 ### 14:29 — Cancellable file verification in the desktop launcher
 
 Added read-only verification with byte progress, item counts and cancellation

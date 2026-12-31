@@ -95,7 +95,9 @@ class GUI(unittest.TestCase):
             self.assertIn("1 项异常", app.status.get())
             self.assertEqual(exe.read_bytes(), b"bad")
 
-    def test_live_log_while_hub_is_open(self):
+    @patch("desktop.active_apps")
+    def test_live_log_while_hub_is_open(self, active):
+        active.return_value = yaagl.desktop.ActiveApps(hub=123, game=456)
         root = yaagl.tk.Tk()
         self.addCleanup(root.destroy)
         with tempfile.TemporaryDirectory() as tmp, patch.object(
@@ -110,6 +112,46 @@ class GUI(unittest.TestCase):
             with self.assertLogs(level="WARNING"):
                 app.watch_launch()
             self.assertIn("WDFLDR.SYS", app.failure.get())
+            self.assertIsNone(app.notice)
+            active.return_value = yaagl.desktop.ActiveApps(hub=123)
+            app.sync_apps()
+            self.assertTrue(app.notice.winfo_exists())
+            self.assertIsNone(root.grab_current())
             app.language.invoke()
             self.assertIn("缺少", app.failure.get())
             self.assertTrue(app.busy)
+
+    @patch("desktop.active_apps")
+    def test_history_is_inline_only(self, active):
+        active.return_value = yaagl.desktop.ActiveApps(hub=123)
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                yaagl.rt, "DATA", Path(tmp)), patch.object(yaagl.Launcher, "refresh"):
+            (Path(tmp) / "wine.log").write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
+            app = yaagl.Launcher(root)
+            app.watch_launch()
+            self.assertIn("0xC0000355", app.failure.get())
+            self.assertIsNone(app.notice)
+
+    @patch("desktop.active_apps")
+    @patch("desktop.show_hub", return_value="hidden")
+    def test_existing_hub_and_game(self, focus, active):
+        root = yaagl.tk.Tk()
+        self.addCleanup(root.destroy)
+        active.return_value = yaagl.desktop.ActiveApps(hub=123)
+        with patch.object(yaagl.Launcher, "refresh"), patch.object(yaagl.Launcher, "run") as run:
+            app = yaagl.Launcher(root)
+            app.values["zh"].set(False)
+            self.assertTrue(app.play_button.instate(["disabled"]))
+            app.hub_button.invoke()
+            focus.assert_called_once_with(123)
+            self.assertIn("tray", app.status.get())
+            active.return_value = yaagl.desktop.ActiveApps(game=456)
+            app.sync_apps()
+            self.assertIn("process", app.activity.get())
+            app.start("game")
+            run.assert_not_called()
+            active.return_value = yaagl.desktop.ActiveApps()
+            app.sync_apps()
+            self.assertFalse(app.play_button.instate(["disabled"]))

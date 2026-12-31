@@ -24,6 +24,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import game
+import desktop
 import releases
 import runtime as rt
 
@@ -59,10 +60,14 @@ class Launcher:
         self.status = tk.StringVar()
         self.monitor = game.LaunchMonitor(rt.DATA / "wine.log")
         self.failure = tk.StringVar()
-        self.last_error = None
+        self.last_error = game.protection_driver_failed(self.monitor.path)
+        self.apps = desktop.ActiveApps()
+        self.pending_notice = False
+        self.notice = None
         self.diagnostics = ""
         self.gpus = {}
         self.draw()
+        self.watch_apps()
         self.refresh()
         root.after(100, self.poll)
         root.after(750, self.watch_launch)
@@ -99,16 +104,72 @@ class Launcher:
         logging.warning("Game launch failure: %s", error)
         self.last_error = error
         self.update_failure()
+        # Direct launches already report the exception on exit. An official
+        # launcher session can outlive a failed game process for hours.
+        self.pending_notice = True
+        self.sync_apps()
+
+    def check_notice(self):
+        if not self.pending_notice or self.apps.game:
+            return
+        self.pending_notice = False
+        if self.apps.hub:
+            self.show_failure()
+
+    def show_failure(self):
+        # HoYoPlay can cover the launcher's inline message. Do not grab input.
+        if self.notice and self.notice.winfo_exists():
+            self.notice.lift()
+            return
+        window = self.notice = tk.Toplevel(self.root)
+        window.title("YAAGL")
+        window.transient(self.root)
+        panel = ttk.Frame(window, padding=18)
+        panel.pack()
+        ttk.Label(panel, textvariable=self.failure, wraplength=420).pack()
+        ttk.Button(panel, text=self.tr("Dismiss", "知道了"), command=window.destroy).pack(pady=(12, 0))
+        window.after(15000, window.destroy)
+
+    def watch_apps(self):
+        self.root.after(2000, self.watch_apps)
+        self.sync_apps()
+
+    def sync_apps(self):
+        self.apps = desktop.active_apps(rt.PREFIX)
+        self.app_controls()
+        self.check_notice()
+
+    def app_controls(self):
+        if self.apps.game:
+            text = self.tr("Game process running", "游戏进程正在运行")
+        elif self.apps.hub:
+            text = self.tr("HoYoPlay is running. Use Start Game there.",
+                           "HoYoPlay 正在运行，请在官方启动器中点击「开始游戏」。")
+        else:
+            text = ""
+        self.activity.set(text)
+        self.play_button.configure(state="disabled" if text else "normal")
+        self.hub_button.configure(
+            state="disabled" if self.apps.game and not self.apps.hub else "normal",
+            text=self.tr("Show HoYoPlay", "显示 HoYoPlay") if self.apps.hub
+            else self.tr("Install / Update", "安装 / 更新"))
+
+    def show_hub(self):
+        outcome = desktop.show_hub(self.apps.hub)
+        messages = {
+            "hidden": ("Open HoYoPlay from the system tray. In Wine, double-click its tray icon.",
+                       "请双击 Wine 托盘小白框中的 HoYoPlay 图标，恢复窗口。"),
+            "requested": ("Requested HoYoPlay window", "已请求显示 HoYoPlay 窗口"),
+            "unavailable": ("Switch to HoYoPlay or open its tray icon.",
+                            "请切换到 HoYoPlay，或双击它的托盘图标。"),
+        }
+        self.status.set(self.tr(*messages[outcome]))
 
     def update_failure(self):
         if not self.last_error:
             self.failure.set("")
             return
-        if self.last_error == "WDFLDR.SYS":
-            message = self.tr("Wine could not find WDFLDR.SYS for HoYoKProtect.sys.",
-                              "Wine 缺少 WDFLDR.SYS，无法加载 HoYoKProtect.sys。")
-        else:
-            message = self.tr("Wine could not load HoYoProtect.", "Wine 无法加载 HoYoProtect。")
+        message = game.driver_message(self.last_error, self.values["zh"].get())
         self.failure.set(self.tr("Last launch error · ", "最近启动错误 · ") + message)
 
     def refresh(self):
@@ -155,8 +216,12 @@ class Launcher:
         if count and not self.verification.cancel.is_set():
             percent = 100 * (processed / total if total else done / count)
             self.progress["value"] = percent
-            self.status.set(self.tr("Verifying files", "正在校验文件") +
-                            f" · {done:,} / {count:,} · {percent:.1f}%")
+            message = (self.tr("Verifying files", "正在校验文件") +
+                       f" · {done:,} / {count:,} · {percent:.1f}%")
+            if estimate := self.verification.estimate(total - processed):
+                rate, eta = estimate
+                message += f" · {rate:.1f} MiB/s · " + self.tr("ETA ", "预计剩余 ") + eta
+            self.status.set(message)
 
     def close(self):
         if self.verification:
@@ -167,8 +232,8 @@ class Launcher:
     @staticmethod
     def scan(icd):
         devices, details = rt.inventory(icd)
-        if game.protection_driver_failed(rt.DATA / "wine.log"):
-            details += "\nLast run: HoYoKProtect.sys failed to load (missing WDFLDR.SYS)."
+        if error := game.protection_driver_failed(rt.DATA / "wine.log"):
+            details += "\nLast run: " + game.driver_message(error, False)
         return (devices, details), game.discover()
 
     def poll(self):
@@ -246,6 +311,12 @@ class Launcher:
             self.save()
 
     def start(self, action):
+        if action in ("game", "hub"):
+            self.sync_apps()
+            if self.apps.hub:
+                return self.show_hub()
+            if self.apps.game:
+                return
         if self.busy:
             return
         settings = self.save()
@@ -263,6 +334,7 @@ class Launcher:
         if action in ("game", "hub"):
             self.last_error = None
             self.update_failure()
+        self.pending_notice = False
         self.run(game.launch, action, settings)
 
     def draw(self):
@@ -311,9 +383,7 @@ class Launcher:
              (tr("Install DXVK", "安装 DXVK"), lambda: self.start("dxvk"))],
             [(tr("Scan", "扫描"), lambda: self.refresh()),
              (tr("Diagnostics", "诊断"), self.show_diagnostics),
-             (tr("Logs", "日志"), lambda: subprocess.Popen(["xdg-open", str(rt.DATA)])),
-             (tr("Install / Update", "安装 / 更新"), lambda: self.start("hub")),
-             (tr("Play", "启动"), lambda: self.start("game"))]]
+             (tr("Logs", "日志"), lambda: subprocess.Popen(["xdg-open", str(rt.DATA)]))]]
         for row, actions in enumerate(groups, 9):
             bar = ttk.Frame(panel)
             bar.grid(row=row, columnspan=3, sticky="ew", pady=7)
@@ -322,6 +392,13 @@ class Launcher:
                 self.verify_button.pack(side="left", expand=True, fill="x")
             for title, fn in actions:
                 ttk.Button(bar, text=title, command=fn).pack(side="left", expand=True, fill="x")
+        self.hub_button = ttk.Button(bar, command=lambda: self.start("hub"))
+        self.hub_button.pack(side="left", expand=True, fill="x")
+        self.play_button = ttk.Button(bar, text=tr("Play", "启动"), command=lambda: self.start("game"))
+        self.play_button.pack(side="left", expand=True, fill="x")
+        self.activity = tk.StringVar()
+        ttk.Label(panel, textvariable=self.activity).grid(row=14, columnspan=3, sticky="w", pady=6)
+        self.app_controls()
         ttk.Label(panel, textvariable=self.status).grid(row=11, columnspan=3, sticky="w")
         ttk.Label(panel, textvariable=self.failure, foreground="#b63222",
                   wraplength=580).grid(row=12, columnspan=3, sticky="w")

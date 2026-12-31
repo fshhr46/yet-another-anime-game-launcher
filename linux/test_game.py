@@ -90,6 +90,18 @@ class Game(unittest.TestCase):
         with self.assertLogs(level="WARNING"):
             self.assertEqual(job.run(self.exe.parent), (2, 1))
         self.assertEqual(job.progress, (2, 2, 18, 18))
+        self.assertEqual(job.bytes_read, 9)
+
+    @patch("game.time.monotonic", return_value=100)
+    def test_verification_speed_and_remaining_time(self, clock):
+        job = game.Verification()
+        self.assertIsNone(job.estimate(100))
+        job.started = 99.5
+        job.bytes_read = 4 * 1024**2
+        self.assertIsNone(job.estimate(100))
+        job.started = 98
+        self.assertEqual(job.estimate(121 * 1024**2), (2, "01:01"))
+        self.assertIsNone(job.estimate(0))
 
     @patch("session.Registry")
     def test_launch(self, registry):
@@ -141,6 +153,15 @@ class Game(unittest.TestCase):
         self.assertFalse(game.protection_driver_failed(log))
         log.write_text("WDFLDR.SYS not found\nHoYoKProtect.sys")
         self.assertFalse(game.protection_driver_failed(log))
+
+    def test_report_other_driver_status_on_exit(self):
+        def fail(cmd, **kwargs):
+            kwargs["stdout"].write(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
+            return game.subprocess.CompletedProcess(cmd, 5)
+
+        with patch("game.subprocess.run", side_effect=fail):
+            with self.assertRaisesRegex(game.ProtectionDriverError, "0xC0000355"):
+                game.launch("game", dict(wine="/bin/true", game=str(self.exe)))
 
     def test_frame_cap_and_wine_wait(self):
         dll = self.root / "drive_c/windows/system32/d3d11.dll"
@@ -218,9 +239,12 @@ class Game(unittest.TestCase):
         self.assertEqual(monitor.poll(), "WDFLDR.SYS")
         self.assertIsNone(monitor.poll())
         self.assertEqual(log.read_bytes(), missing * 2)
+        with log.open("ab") as stream:
+            stream.write(b"ZwLoadDriver failed for HoYoProtect: c0000142\n")
+        self.assertIsNone(monitor.poll())
         log.rename(self.root / "previous")
         log.write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
-        self.assertEqual(monitor.poll(), "HoYoProtect")
+        self.assertEqual(monitor.poll(), "HoYoProtect (0xC0000355)")
 
     def test_live_errors_do_not_blame_missing_library_for_other_failures(self):
         log = self.root / "wine.log"
@@ -229,4 +253,4 @@ class Game(unittest.TestCase):
         log.write_bytes(b"ZwLoadDriver failed for another service\n" * 4)
         self.assertIsNone(monitor.poll())
         log.write_bytes(b"ZwLoadDriver failed for HoYoProtect: c0000355\n")
-        self.assertEqual(monitor.poll(), "HoYoProtect")
+        self.assertEqual(monitor.poll(), "HoYoProtect (0xC0000355)")

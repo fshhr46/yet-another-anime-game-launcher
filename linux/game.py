@@ -7,9 +7,12 @@ import os
 import re
 import subprocess
 import threading
+import time
+from contextlib import nullcontext
+from math import ceil
 from pathlib import Path, PureWindowsPath
 
-from session import session, wait_for_wine
+from session import launcher_fonts, session, wait_for_wine
 from runtime import DATA, HOME, PREFIX, environment
 
 GAME = "GenshinImpact.exe"
@@ -52,6 +55,19 @@ class Verification:
     def __init__(self):
         self.cancel = threading.Event()
         self.progress = (0, 0, 0, 0)
+        self.started = None
+        self.bytes_read = 0
+
+    def estimate(self, remaining):
+        """Exclude manifest loading and skipped bytes from measured throughput."""
+        if self.started is None or not self.bytes_read or remaining <= 0:
+            return None
+        elapsed = time.monotonic() - self.started
+        if elapsed < 1:
+            return None
+        rate = self.bytes_read / elapsed
+        minutes, seconds = divmod(ceil(remaining / rate), 60)
+        return rate / (1024 * 1024), f"{minutes:02d}:{seconds:02d}"
 
     def run(self, folder):
         checked = problems = 0
@@ -76,6 +92,7 @@ def verify_files(folder, job=None):
             total += entry[2]
         entries = pending
         processed = 0
+        job.started = time.monotonic()
         job.progress = (0, len(entries), 0, total)
     for index, (path, name, size, md5) in enumerate(entries):
         if job and job.cancel.is_set():
@@ -94,6 +111,7 @@ def verify_files(folder, job=None):
                         return
                     digest.update(block)
                     if job:
+                        job.bytes_read += len(block)
                         job.progress = (index, len(entries), processed + stream.tell(), total)
             yield name, "" if digest.hexdigest() == md5 else "MD5 mismatch"
         if job:
@@ -163,7 +181,7 @@ def version(path):
 
 
 class ProtectionDriverError(RuntimeError):
-    """Wine reported a missing dependency of the official protection driver."""
+    """Wine reported a failure loading the official protection driver."""
 
 
 def driver_error(data):
@@ -172,17 +190,27 @@ def driver_error(data):
         if b"wdfldr.sys" in line and b"hoyokprotect.sys" in line and b"not found" in line:
             return "WDFLDR.SYS"
         if b"zwloaddriver" in line and b"hoyoprotect" in line and b"failed" in line:
+            code = re.search(rb":\s*(?:0x)?([0-9a-f]{8})\s*$", line)
             failure = "HoYoProtect"
+            if code:
+                failure += " (0x" + code[1].decode("ascii").upper() + ")"
     return failure
+
+
+def driver_message(error, zh):
+    if error == "WDFLDR.SYS":
+        return ("Wine 缺少 WDFLDR.SYS，无法加载 HoYoKProtect.sys。" if zh else
+                "Wine could not find WDFLDR.SYS for HoYoKProtect.sys.")
+    return f"Wine 无法加载 {error}。" if zh else f"Wine could not load {error}."
 
 
 def protection_driver_failed(path):
     try:
         with path.open("rb") as stream:
             stream.seek(max(0, os.fstat(stream.fileno()).st_size - 262144))
-            return driver_error(stream.read()) == "WDFLDR.SYS"
+            return driver_error(stream.read())
     except OSError:
-        return False
+        return None
 
 
 class LaunchMonitor:
@@ -202,6 +230,7 @@ class LaunchMonitor:
         self.identity = (info.st_dev, info.st_ino)
         self.offset = info.st_size if skip else 0
         self.fragment = b""
+        self.missing_until = 0
 
     def poll(self):
         try:
@@ -218,7 +247,17 @@ class LaunchMonitor:
             return None
         lines, _, tail = (self.fragment + block).rpartition(b"\n")
         self.fragment = tail[-4096:]
-        return driver_error(lines)
+        error = driver_error(lines)
+        # Wine can emit the import error and the resulting driver failure
+        # in different reads. Keep the more specific message for that pair.
+        if error == "WDFLDR.SYS":
+            self.missing_until = time.monotonic() + 3
+        elif error:
+            previous_missing = time.monotonic() < self.missing_until
+            self.missing_until = 0
+            if previous_missing and error == "HoYoProtect (0xC0000142)":
+                return None
+        return error
 
 
 def launch(action, settings):
@@ -272,7 +311,8 @@ def launch(action, settings):
                 wait_for_wine(env, timeout=15)
             except subprocess.TimeoutExpired:
                 logging.warning("Wine services still active. Startup logs may be incomplete.")
-        run_process(action, settings, cmd, env, cwd)
+        with launcher_fonts(PREFIX, wine) if action == "hub" else nullcontext():
+            run_process(action, settings, cmd, env, cwd)
 
 
 def run_process(action, settings, cmd, env, cwd):
@@ -288,13 +328,8 @@ def run_process(action, settings, cmd, env, cwd):
             wait_for_wine(env)
         result.check_returncode()
     except subprocess.CalledProcessError as exc:
-        if play and protection_driver_failed(log_path):
-            message = ("Wine 缺少 WDFLDR.SYS，无法加载官方保护驱动 HoYoKProtect.sys。"
-                       "游戏未启动。请使用游戏官方支持的运行环境。"
-                       if settings.get("zh") else
-                       "Wine could not load HoYoKProtect.sys because WDFLDR.SYS is missing. "
-                       "The game did not start. Use a supported platform.")
-            raise ProtectionDriverError(message) from exc
+        if play and (error := protection_driver_failed(log_path)):
+            raise ProtectionDriverError(driver_message(error, settings.get("zh"))) from exc
         raise
     if action == "dxvk":
         (PREFIX / ".yaagl-dxvk").touch()

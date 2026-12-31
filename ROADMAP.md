@@ -131,3 +131,23 @@ All 32 tests passed under Xvfb. Fixtures covered progress accounting,
 cancellation, mismatches and read-only behavior. Both package entry points
 passed the good, corrupt and absent file checks. Live update transfers,
 game login and playable output remain unverified.
+
+## Official launcher and driver status on GE-Proton11-20
+
+Real checks used the Wine runtime from the verified GE archive in a private
+Ubuntu 24.04 container on the Ubuntu 22.04 host. D3D11 and the official
+Global version query passed. Temporary runner font links fixed the HoYoPlay
+white window in that prefix. The interface recognized Global 7.3.0 and showed
+Start Game. The driver still failed with 0xC0000355 and [4,643,0] on both
+direct and official launch. The monitor captured the real status. The test
+removed its temporary links and restored display settings. Four game files
+matched their pre-test hashes. Login and the game viewport remain blocked.
+
+The remote desktop recognized the original Wine 11.23 HoYoPlay process.
+The Chinese verification UI measured read speed and remaining time during
+a partial scan cancelled after 1,600 MiB. No download or repair was started.
+
+All 39 tests passed under Xvfb. Fixtures covered font link cleanup, existing
+files, profile and window matching, split driver messages, notification
+timing and rate estimates. Both extracted packages passed the good, corrupt
+and missing installation checks. Full Steam/Proton integration was not tested.

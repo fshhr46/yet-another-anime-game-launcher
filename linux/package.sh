@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 umask 022
 app="$tmp/YAAGL.AppDir"
 mkdir -p "$app/usr/"{bin,lib/yaagl,share/{applications,pixmaps}}
-cp launch.sh yaagl.py game.py releases.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
+cp launch.sh yaagl.py desktop.py game.py releases.py session.py runtime.py install-ge.sh ../LICENSE "$app/usr/lib/yaagl/"
 cp yaagl.desktop "$app/usr/share/applications/"
 cp ../src/icons/appIcon.png "$app/usr/share/pixmaps/yaagl.png"
 cat > "$app/usr/bin/yaagl" <<'EOF'
@@ -23,7 +23,7 @@ Version: 0.1.0
 Architecture: amd64
 Maintainer: YAAGL Linux contributors <fshhr46@users.noreply.github.com>
 Depends: python3 (>= 3.10), python3-tk, curl, ca-certificates, xz-utils, xdg-utils
-Recommends: vulkan-tools, wine, winetricks, fonts-wqy-zenhei
+Recommends: wmctrl, vulkan-tools, wine, winetricks, fonts-wqy-zenhei
 Description: Linux desktop launcher for Genshin Impact Global via Wine
 EOF
 dpkg-deb --root-owner-group --build "$app" out/yaagl-linux_0.1.0_amd64.deb
