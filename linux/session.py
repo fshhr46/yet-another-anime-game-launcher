@@ -95,6 +95,15 @@ class Registry:
         else:
             self.run("add", name, "/t", "REG_DWORD", "/d", str(value), "/f")
 
+    def flush(self):
+        # The last reg.exe can finish before wineserver persists user.reg.
+        # A short-lived container may stop as soon as YAAGL returns.
+        try:
+            wait_for_wine(self.env, timeout=15)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RuntimeError("Wine did not finish restoring display settings. "
+                               "The recovery file was retained.") from exc
+
 
 def restore(registry, journal):
     if not journal.exists():
@@ -111,6 +120,7 @@ def restore(registry, journal):
             failed.append(name)
     if failed:
         raise RuntimeError("Display restoration failed. Retry with the same Wine prefix.")
+    registry.flush()
     journal.unlink()
 
 

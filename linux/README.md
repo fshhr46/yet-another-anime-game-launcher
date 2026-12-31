@@ -152,7 +152,9 @@ YAAGL locks its prefix while a launch is in progress. Close other applications
 using this prefix to let Wine finish. Exit HoYoPlay fully instead of minimizing
 it to the tray. When the Wine session ends, YAAGL restores previous
 display values and removes settings that did not exist before launch.
-If interrupted, it retries restoration from display-backup.json before the
+When the runner includes a sibling wineserver, YAAGL waits up to 15 seconds
+for it to exit after restoration. If the wait times out or the launcher is
+interrupted, YAAGL retries restoration from display-backup.json before the
 next launch. Keep that file with its prefix. The two most recent process
 logs are wine.log and wine.previous.log.
 

@@ -4,6 +4,22 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 14:48 — Wait for registry persistence before discarding display recovery data
+
+The GE test removed the recovery file, but the private prefix still showed
+1080p on disk. Reproduced with a controlled transition from 1920×1080
+windowed to 1472×832 fullscreen. After restoration, a live registry query
+returned the original values. After container exit, user.reg still held the
+temporary ones. The container stopped when the Python process exited, before
+the final wineserver had written the registry.
+
+YAAGL now waits up to 15 seconds for the runner's sibling wineserver after
+restoring values. A failed wait preserves the journal for the next launch.
+The same test restored the original values on disk. A second test started
+without any display values, applied 1920×1080 windowed and confirmed that
+all three values were absent after shutdown. These checks used the isolated
+test prefix and did not start the game.
+
 ### 14:46 — Official launcher on GE-Proton's Wine and a second driver failure
 
 Verified the SHA-512 of [GE-Proton11-20](https://github.com/GloriousEggroll/proton-ge-custom/releases/tag/GE-Proton11-20).

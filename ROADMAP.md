@@ -140,7 +140,8 @@ Global version query passed. Temporary runner font links fixed the HoYoPlay
 white window in that prefix. The interface recognized Global 7.3.0 and showed
 Start Game. The driver still failed with 0xC0000355 and [4,643,0] on both
 direct and official launch. The monitor captured the real status. The test
-removed its temporary links and restored display settings. Four game files
+removed its temporary links and display recovery file. A follow-up below
+checks whether the registry changes persisted after shutdown. Four game files
 matched their pre-test hashes. Login and the game viewport remain blocked.
 
 The remote desktop recognized the original Wine 11.23 HoYoPlay process.
@@ -151,3 +152,15 @@ All 39 tests passed under Xvfb. Fixtures covered font link cleanup, existing
 files, profile and window matching, split driver messages, notification
 timing and rate estimates. Both extracted packages passed the good, corrupt
 and missing installation checks. Full Steam/Proton integration was not tested.
+
+## Display persistence at container exit
+
+Real checks in the isolated GE prefix reproduced stale display values after
+the process exited. After the fix, the on-disk registry retained the initial
+1080p windowed values following a temporary 1472×832 fullscreen test. A
+second run confirmed cleanup of previously absent values after a temporary
+1080p session. These tests did not launch the game.
+
+All 41 Xvfb tests passed, including simulated timeouts and recovery on retry.
+Both rebuilt packages passed verification of matching, corrupt and missing
+fixtures.

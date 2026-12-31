@@ -87,3 +87,30 @@ class Session(unittest.TestCase):
             with s.session(self.data, {}, dict(hdr=True)):
                 self.reg.write.side_effect = OSError("test")
         self.assertEqual(json.loads(self.journal.read_text()), {s.HDR: 0})
+
+    def test_flush_before_deleting_backup_and_retry_on_timeout(self):
+        before = self.values.copy()
+
+        def busy():
+            self.assertEqual(self.values, before)
+            self.assertTrue(self.journal.exists())
+            raise RuntimeError("still busy")
+
+        self.reg.flush.side_effect = busy
+        with self.assertRaisesRegex(RuntimeError, "still busy"):
+            with s.session(self.data, {}, dict(hdr=True)):
+                pass
+        self.assertTrue(self.journal.exists())
+        self.reg.flush.side_effect = None
+        with s.session(self.data, {}, {}):
+            self.assertFalse(self.journal.exists())
+        self.assertEqual(self.reg.flush.call_count, 2)
+
+
+class RegistryFlush(unittest.TestCase):
+    @patch("session.wait_for_wine", side_effect=subprocess.TimeoutExpired("wineserver", 15))
+    def test_timeout_is_bounded(self, wait):
+        registry = s.Registry({"WINE": "/runner/wine"})
+        with self.assertRaisesRegex(RuntimeError, "recovery file"):
+            registry.flush()
+        wait.assert_called_once_with(registry.env, timeout=15)
