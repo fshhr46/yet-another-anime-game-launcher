@@ -4,6 +4,31 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 17:43 — Retest Global before and after HoYoPlay verification
+
+Community reports of [a successful start](https://discord.com/channels/910869215857217596/929167558760861706/1582564123286438053)
+and [a later recovery](https://discord.com/channels/910869215857217596/929167558760861706/1584557053907701904)
+do not establish which change helped. Neither confirms how the authors
+of #711 and #712 resolved their reports. Tested the older original
+[DW-Proton 11.0-12](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-12)
+as a version comparison. Its published SHA-512 matched. Used umu, Steam
+Linux Runtime 4, a new prefix and a private copy-on-write game directory.
+Reused the installed HoYoPlay application and its game catalog. Kept
+game-specific scripts and the optional in-memory timeout modification off.
+
+The standalone D3D11 check obtained feature level 11.0 on the RTX 4090.
+HoYoPlay launched Global 7.3.0 at 17:37 but the game exited. Ran Repair
+Now on Game Resources. The launcher scanned roughly 151 GB and returned
+to Start Game. The overlay held only the new error log and a byte-identical
+config.ini. Launching again produced the same driver failure at 17:42:12.
+
+Direct 1920x1080 windowed starts with fsync and server-side synchronization
+both exited with code 5. All four attempts produced a fresh 0xC0000355
+and [4,643,0]. No account field appeared. A separate WinHTTP request from
+the prefix returned HTTP 200 and Global branch metadata. This checks the
+launcher API only. The original four file hashes matched after testing.
+Closed the temporary launcher and left the regular session running.
+
 ### 17:39 — Recover existing Global installs after rebuilding a prefix
 
 In a new DW-Proton 11.0-12 prefix, HoYoPlay recognized the Global game

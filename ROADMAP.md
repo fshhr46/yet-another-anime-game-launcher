@@ -230,3 +230,15 @@ both selected that install and the official launcher in disposable profiles.
 All 47 tests passed under Xvfb. Fixtures cover mapped drive roots, the
 default game folder, duplicate and invalid links, partial installs,
 registry precedence, and explicit scan roots. Discovery does not verify login.
+
+## Older DW-Proton and official verification comparison
+
+Real checks on furnance used original DW-Proton 11.0-12, a new prefix and
+the installed Global 7.3.0 client in an isolated overlay. D3D11 and the
+WinHTTP branch check passed. HoYoPlay scanned about 151 GB without replacing
+any game files. Both official starts and both direct starts (fsync and
+server-side synchronization) failed with 0xC0000355 and [4,643,0].
+The login page remains unverified. No experimental defaults were adopted.
+
+The 47 Xvfb tests cover launcher behavior. They do not simulate a working
+protection driver or count as a successful game launch.
