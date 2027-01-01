@@ -45,6 +45,50 @@ class Game(unittest.TestCase):
             reg.write_text(bad)
             self.assertIsNone(game.registered_game(prefix))
 
+    def test_clean_prefix_finds_installed_game_on_mapped_drive(self):
+        prefix = self.root / "prefix"
+        drives = prefix / "dosdevices"
+        drives.mkdir(parents=True)
+        folder = self.root / "external" / "Genshin Impact game"
+        folder.mkdir(parents=True)
+        exe = folder / game.GAME
+        exe.touch()
+        (folder / "config.ini").write_text("[General]\ngame_version=7.3.0")
+        (drives / "g:").symlink_to(folder.parent)
+        (drives / "h:").symlink_to(folder)
+        (drives / "j:").symlink_to(self.root / "missing")
+        (drives / "k:").symlink_to("k:")
+        with patch("game.PREFIX", prefix), patch("game.HOME", self.root):
+            self.assertEqual(game.discover()[game.GAME], [])
+            (folder / "pkg_version").touch()
+            self.assertEqual(game.discover()[game.GAME], [str(exe)])
+            self.assertEqual(game.discover(prefix)[game.GAME], [])
+            (drives / "i:").symlink_to(self.root)
+            registry = prefix / "user.reg"
+            registry.write_text(r'[Software\\Cognosphere\\HYP\\1_0\\hk4e_global]' + "\n"
+                                r'"GameInstallPath"="I:\\Games with spaces"' + "\n")
+            self.assertEqual(game.discover()[game.GAME], [str(self.exe)])
+            registry.unlink()
+            exe.unlink()
+            exe.symlink_to(self.exe)
+            self.assertEqual(game.discover()[game.GAME], [])
+
+    def test_mapped_drive_scan_is_shallow_and_skips_host_drive(self):
+        prefix = self.root / "prefix"
+        drives = prefix / "dosdevices"
+        drives.mkdir(parents=True)
+        folder = self.root / "external" / "unrelated"
+        folder.mkdir(parents=True)
+        for name in (game.GAME, "pkg_version", "config.ini"):
+            (folder / name).touch()
+        (drives / "g:").symlink_to(folder.parent)
+        (drives / "z:").symlink_to(folder)
+        (drives / "h::").symlink_to(folder)
+        with patch("game.PREFIX", prefix), patch("game.HOME", self.root):
+            self.assertEqual(game.discover()[game.GAME], [])
+            (drives / "h:").symlink_to(folder)
+            self.assertEqual(game.discover()[game.GAME], [str(folder / game.GAME)])
+
     def entry(self, name):
         return json.dumps(dict(remoteName=name, fileSize=9,
                                md5=hashlib.md5(b"unchanged", usedforsecurity=False).hexdigest()))

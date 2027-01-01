@@ -4,6 +4,20 @@ Entries are grouped by date, newest first. Within each date the latest result co
 
 ## 2026-12-31
 
+### 17:39 — Recover existing Global installs after rebuilding a prefix
+
+In a new DW-Proton 11.0-12 prefix, HoYoPlay recognized the Global game
+on G: from its catalog. There was no GameInstallPath entry. YAAGL found
+the launcher but returned zero games. Reproduced the failure with two
+new regression tests before changing discovery.
+
+If normal discovery returns no game, inspect only the root and the
+standard game folder on mapped Wine drives D through Y. Require the
+Global executable, manifest and configuration. Leave custom search roots
+and registry precedence unchanged. No registry or catalog writes are
+needed. Both extracted package GUIs discovered the real game and
+HoYoPlay in separate temporary profiles. This fixes discovery only.
+
 ### 15:29 — Isolate the Steam runtime loader warning
 
 The previous DW-Proton 11.0-20 run reported a missing i386 loader in

@@ -149,6 +149,26 @@ def registered_game(prefix):
     return None
 
 
+def mapped_games(prefix):
+    """Check common Global locations without walking entire Wine drives."""
+    for link in sorted((prefix / "dosdevices").glob("[d-y]:")):
+        try:
+            if not link.is_symlink():
+                continue
+            drive = link.resolve(strict=True)
+            if drive == Path("/") or not drive.is_dir():
+                continue
+            for folder in (drive, drive / "Genshin Impact game"):
+                if folder.is_symlink():
+                    continue
+                files = (folder / name for name in (GAME, "pkg_version", "config.ini"))
+                if all(not path.is_symlink() and path.is_file() for path in files):
+                    yield str(folder / GAME)
+        except (OSError, RuntimeError):
+            # An absent, inaccessible or cyclic mapping need not block other drives.
+            continue
+
+
 def discover(*roots):
     found = {GAME: [], HUB: []}
     if not roots:
@@ -167,6 +187,8 @@ def discover(*roots):
                     path = Path(folder) / name
                     if is_hub(path):
                         found[HUB].append(str(path))
+    if not roots and not found[GAME]:
+        found[GAME].extend(mapped_games(PREFIX))
     found[GAME] = list(dict.fromkeys(found[GAME]))
     return found
 

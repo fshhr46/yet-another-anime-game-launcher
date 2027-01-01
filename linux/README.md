@@ -74,8 +74,13 @@ Wine is not a security sandbox. Only launch executables you trust.
    resume, locate and repair controls. Scan first reads the Global game location
    registered by HoYoPlay, including relocated folders on mapped Wine drives.
    It also checks the prefix, ~/Games and ~/.wine/drive_c up to seven directories
-   deep. Browse for GenshinImpact.exe elsewhere. The local version comes from
-   adjacent config.ini.
+   deep. If those scans find no game, YAAGL checks the root of each mapped
+   Wine drive from D through Y and its `Genshin Impact game` subfolder. This
+   helps after rebuilding a prefix when HoYoPlay knows the location but
+   Wine's registry has no path yet. The fallback requires GenshinImpact.exe,
+   pkg_version and config.ini together. It never walks the whole mapped
+   drive. Browse for GenshinImpact.exe elsewhere. The local version comes
+   from adjacent config.ini.
 4. Select America in-game. Wine support and account safety are unverified.
    Stop if the game or anti-cheat refuses to run. No bypass is provided.
    Pair DualSense through Linux first. Diagnostics lists detected controllers.

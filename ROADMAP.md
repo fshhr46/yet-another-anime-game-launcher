@@ -219,3 +219,14 @@ namespace and exercised the 32-bit command interpreter. Starting Global
 7.3.0 with those libraries, then also matching YAAGL's game working directory,
 still resulted in exit 5 and [4,643,0]. The host configuration remained
 unchanged. The fixture suite does not validate the publisher's driver.
+
+## Global discovery without a Wine registry entry
+
+On furnance, a new prefix had a mapped game drive and a working HoYoPlay
+catalog but no registered path. YAAGL found zero games before the fix and
+one Global 7.3.0 install afterwards. The extracted AppImage and DEB GUIs
+both selected that install and the official launcher in disposable profiles.
+
+All 47 tests passed under Xvfb. Fixtures cover mapped drive roots, the
+default game folder, duplicate and invalid links, partial installs,
+registry precedence, and explicit scan roots. Discovery does not verify login.
